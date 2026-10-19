@@ -211,7 +211,6 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None, targets_fi
     if optsol or union or enumeration or intersection:
         logger.info('\nFinding optimal communities for target production...')
     #ground the instance
-    print(encoding)
     instances = [lp_instance_file]
     if target_instance:
         instances.append(lp_instance_targets)
@@ -220,11 +219,11 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None, targets_fi
 
     encodings = [encoding]
     # add mininize asp file if needed
-    if not subset_minimal or (subset_minimal and optsol):
+    if optsol or union or enumeration or intersection:
         encodings.append(encoding_minimize)
-
-    grounded_instance = query.get_grounded_communities_from_file(instances, encodings)
-
+        grounded_instance = query.get_grounded_communities_from_file(instances,
+                                                                     encodings)
+    print(encodings)
 
 # one solution
     if optsol:
@@ -438,6 +437,7 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None, targets_fi
     if subset_minimal:
         logger.info('\nFinding subset minimal communities for target '+
                     'production...')
+        grounded_instance = query.get_grounded_communities_from_file(instances, [encoding])
         logger.info('\n*** SUBSET MINIMAL SOLTUTIONS ***')
         all_models = query.get_subset_minimal_from_g(grounded_instance,
                                                      n_max_subsets)

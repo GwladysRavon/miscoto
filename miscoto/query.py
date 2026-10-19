@@ -50,7 +50,7 @@ def get_grounded_communities_from_file(instances, encoding):
     Returns:
         bytes: grounded model
     """
-    prg = instances
+    prg = instances.copy()
     prg.extend(encoding)
     grounding = clyngor.grounded_program(prg)
 
