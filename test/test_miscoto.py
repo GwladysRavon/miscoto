@@ -162,6 +162,46 @@ def test_mincom_soup_enumeration_optsol():
     assert results['enum_targetsproducers'] == enum_producer
 
 
+def test_mincom_soup_subsetmin():
+    subsetmin_bacteria = {1: ['orgB3'], 2: ['orgB1'], 3: ['orgB2']}
+    subsetmin_producer = {1:{"f": ["host_metab_mod"]},
+                          2:{"f": ["host_metab_mod"]},
+                          3:{"f": ["host_metab_mod"]}}
+
+    results = run_mincom(host_file='../toy/orgA.xml',
+                         bacteria_dir='../toy/symbionts/',
+                         seeds_file='../toy/seeds.xml',
+                         targets_file='../toy/targets_A.xml', option='soup',
+                         subset_minimal=True)
+
+    assert sorted(subsetmin_bacteria.values()) == \
+        sorted(results['subsetmin_bacteria'].values())
+    assert sorted(subsetmin_bacteria.keys()) == \
+        sorted(results['subsetmin_bacteria'].keys())
+    assert results['subsetmin_targetsproducers'] == subsetmin_producer
+
+
+def test_mincom_soup_subsetmin_optsol():
+    subsetmin_bacteria = {1: ['orgB3'], 2: ['orgB1'], 3: ['orgB2']}
+    subsetmin_producer = {1:{"f": ["host_metab_mod"]},
+                          2:{"f": ["host_metab_mod"]},
+                          3:{"f": ["host_metab_mod"]}}
+    expected_producer = {"f": ["host_metab_mod"]}
+
+    results = run_mincom(host_file='../toy/orgA.xml',
+                         bacteria_dir='../toy/symbionts/',
+                         seeds_file='../toy/seeds.xml',
+                         targets_file='../toy/targets_A.xml', option='soup',
+                         subset_minimal=True, optsol=True)
+
+    assert sorted(subsetmin_bacteria.values()) == \
+        sorted(results['subsetmin_bacteria'].values())
+    assert sorted(subsetmin_bacteria.keys()) == \
+        sorted(results['subsetmin_bacteria'].keys())
+    assert expected_producer == results['one_model_targetsproducers']
+    assert results['subsetmin_targetsproducers'] == subsetmin_producer
+
+
 def test_mincom_key_stones():
     results = run_mincom(host_file='../toy/orgA.xml', bacteria_dir='../toy/symbionts/', seeds_file='../toy/seeds.xml',
                         targets_file='../toy/targets.xml', union=True, intersection=True,
