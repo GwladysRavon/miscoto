@@ -30,34 +30,43 @@ logger = logging.getLogger(__name__)
 
 ###############################################################################
 pusage = """
-**1** from SBML files
-miscoto mincom [-m host.sbml] -b symbiont_directory -s seeds.sbml -t targets.sbml -o option [--intersection] [--union] [--enumeration] [--optsol] [--subsetmin] [--Nmax] [--output]
+**1** from SBML files with or without a host metabolic model
+miscoto mincom [-m host.sbml] -b symbiont_directory -s seeds.sbml -t targets.sbml -o option [-optim optimization] [--intersection] [--union] [--enumeration] [--onesol] [-n N] [--output]
 \n
 **2** from a pre-computed instance with possibly (additional) seeds or targets
-miscoto mincom -a instance.lp -o option [-s seeds.sbml] [-t targets.sbml] [--intersection] [--union] [--enumeration] [--optsol] [--subsetmin] [--Nmax] [--output]
+miscoto mincom -a instance.lp -o option [-s seeds.sbml] [-t targets.sbml] [-optim optimization] [--intersection] [--union] [--enumeration] [--onesol] [-n N] [--output]
 \n
 Option -o is either 'soup' or 'minexch' depending on the wanted modeling method
 \n
-"""
+Option -optim is either 'cardinal' or 'subset' depending on the wanted optimization
+""" # noqa
 ###############################################################################
 
 
-def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None, targets_file=None, seeds_file=None, host_file=None,
-                intersection=False, enumeration=False, union=False, optsol=False,
-                subset_minimal=False, n_max_subsets=0, output_json=None):
-    """Computes community selections in microbiota
-        option (str, optional): Defaults to None. Modeling type: 'soup' for uncompartmentalized, 'minexch' for compartmentalized
-        bacteria_dir (str, optional): Defaults to None. directory with symbionts metabolic networks
-        lp_instance_file (str, optional): Defaults to None. ASP instance file
-        targets_file (str, optional): Defaults to None. targets file
-        seeds_file (str, optional): Defaults to None. seeds file
-        host_file (str, optional): Defaults to None. host metabolic network file
-        intersection (bool, optional): Defaults to False. compute intersection of solutions
-        enumeration (bool, optional): Defaults to False. compute enumeration of solutions
-        union (bool, optional): Defaults to False. compute union of solutions
-        optsol (bool, optional): Defaults to False. compute one optimal solution
-        subset_minimal (bool, optional): Defaults to False. compute subset minimal solutions
-        n_max_subsets (int, optional): Defaults to 0. maximum number of subset minimal solutions to compute
+def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
+               targets_file=None, seeds_file=None, host_file=None,
+               optim ="cardinal", intersection=False, enumeration=False,
+               union=False, onesol=False, n_sols=100, output_json=None):
+    """Compute community selections in microbiota.
+
+    option (str, optional): Defaults to None. Modeling type: 'soup'
+        for uncompartmentalized, 'minexch' for compartmentalized
+    bacteria_dir (str, optional): Defaults to None.
+        Directory with symbionts metabolic networks
+    lp_instance_file (str, optional): Defaults to None. ASP instance file
+    targets_file (str, optional): Defaults to None. Targets file
+    seeds_file (str, optional): Defaults to None. Seeds file
+    host_file (str, optional): Defaults to None. Host metabolic network file
+    optim (str, optional): Defaults to 'cardinal'. Optimization method
+    intersection (bool, optional): Defaults to False.
+        Compute intersection of solutions
+    enumeration (bool, optional): Defaults to False.
+        Compute enumeration of solutions
+    union (bool, optional): Defaults to False. Compute union of solutions
+    onesol (bool, optional): Defaults to False. Compute one optimal solution
+    n_sols (int, optional): Defaults to 100.
+        Maximum number of solutions to compute
+    output_json (str, optional). Defaults to None. Ooutput file
     """
     start_time = time.time()
     results = {}
@@ -201,15 +210,19 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None, targets_fi
         logger.info(pusage)
         quit()
 
-    if not optsol and not union and not enumeration and not intersection \
-        and not subset_minimal:
+    if not onesol and not union and not enumeration and not intersection:
         logger.info(
-            "No choice of solution provided. Will compute one optimal solution by default"
+            "No choice of solution provided. Will compute one optimal " +
+            "solution by default"
         )
-        optsol = True
+        onesol = True
 
-    if optsol or union or enumeration or intersection:
+    if optim == 'cardinal':
         logger.info('\nFinding optimal communities for target production...')
+    else:
+        logger.info('\nFinding subset minimal communities for target ' +
+                    'production...')
+        
     #ground the instance
     instances = [lp_instance_file]
     if target_instance:
@@ -219,14 +232,15 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None, targets_fi
 
     encodings = [encoding]
     # add mininize asp file if needed
-    if optsol or union or enumeration or intersection:
+    if optim == 'cardinal':
         encodings.append(encoding_minimize)
-        grounded_instance = query.get_grounded_communities_from_file(instances,
-                                                                     encodings)
+
+    grounded_instance = query.get_grounded_communities_from_file(instances,
+                                                                 encodings)
     print(encodings)
 
 # one solution
-    if optsol:
+    if onesol:
         logger.info('\n*** ONE MINIMAL SOLUTION ***')
         one_model = query.get_communities_from_g(grounded_instance)
         score = one_model[1]
@@ -288,7 +302,7 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None, targets_fi
     if union:
         logger.info('\n*** UNION OF MINIMAL SOLUTION ***')
         try:
-            if optsol:
+            if onesol:
                 union_m = query.get_union_communities_from_g(grounded_instance, optimum)
             else:
                 union_m = query.get_union_communities_from_g_noopti(grounded_instance)
@@ -339,7 +353,7 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None, targets_fi
 # intersection of solutions
     if intersection:
         logger.info('\n*** INTERSECTION OF MINIMAL SOLUTION ***')
-        if optsol:
+        if onesol:
             intersection_m = query.get_intersection_communities_from_g(grounded_instance, optimum)
         else:
             intersection_m = query.get_intersection_communities_from_g_noopti(grounded_instance)
@@ -385,7 +399,7 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None, targets_fi
 # enumeration of all solutions
     if enumeration:
         logger.info('\n*** ENUMERATION OF MINIMAL SOLUTION ***')
-        if optsol:
+        if onesol:
             all_models = query.get_all_communities_from_g(grounded_instance, optimum)
         else:
             all_models = query.get_all_communities_from_g_noopti(grounded_instance)
@@ -440,7 +454,7 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None, targets_fi
         grounded_instance = query.get_grounded_communities_from_file(instances, [encoding])
         logger.info('\n*** SUBSET MINIMAL SOLTUTIONS ***')
         all_models = query.get_subset_minimal_from_g(grounded_instance,
-                                                     n_max_subsets)
+                                                     n_sols)
         count = 1
 
         results['subsetmin_bacteria']  = {}

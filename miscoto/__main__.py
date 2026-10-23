@@ -108,7 +108,8 @@ def main():
     )
 
     # Miscoto mincom and scopes specific arguments.
-    # Need to recreate some arguments as they are optional in mincom and scopes.
+    # Need to recreate some arguments as they are optional in mincom and
+    # scopes.
     parent_parser_opt_b = argparse.ArgumentParser(add_help=False)
     parent_parser_opt_b.add_argument(
         "-b",
@@ -143,6 +144,15 @@ def main():
         help="subcom option: soup, minexch",
         required=True,
     )
+    parent_parser_optim = argparse.ArgumentParser(add_help=False)
+    parent_parser_optim.add_argument(
+        "-optim",
+        "--optimization",
+        dest="optimization",
+        help="optimization option: cardinal, subset",
+        required=False,
+        # action="store_true"
+    )
     parent_parser_e = argparse.ArgumentParser(add_help=False)
     parent_parser_e.add_argument(
         "--enumeration",
@@ -159,10 +169,10 @@ def main():
         required=False,
         action="store_true"
     )
-    parent_parser_opt = argparse.ArgumentParser(add_help=False)
-    parent_parser_opt.add_argument(
-        "--optsol",
-        dest="optsol",
+    parent_parser_one = argparse.ArgumentParser(add_help=False)
+    parent_parser_one.add_argument(
+        "--onesol",
+        dest="onesol",
         help="one optimal solution",
         required=False,
         action="store_true"
@@ -175,20 +185,12 @@ def main():
         required=False,
         action="store_true"
     )
-    parent_parser_subset = argparse.ArgumentParser(add_help=False)
-    parent_parser_subset.add_argument(
-        "--subsetmin",
-        dest="subset_minimal",
-        help="subset minimal solutions",
-        required=False,
-        action="store_true"
-    )
-    parent_parser_n_subset = argparse.ArgumentParser(add_help=False)
-    parent_parser_n_subset.add_argument(
-        "-nmax",
-        "--nmax",
-        dest="n_max_subset",
-        help="maximal number of minimal subsets to compute",
+    parent_parser_n_models = argparse.ArgumentParser(add_help=False)
+    parent_parser_n_models.add_argument(
+        "-n",
+        "--nsols",
+        dest="n_sols",
+        help="maximal number of solutions to compute",
         required=False,
         # action="store_true"
     )
@@ -266,36 +268,38 @@ def main():
         """
     )
 
-    mincom_parser = subparsers.add_parser(
+    subparsers.add_parser(
         "mincom",
         help="Compute a community from a microbiome.",
         parents=[
             parent_parser_opt_b, parent_parser_opt_s, parent_parser_t,
             parent_parser_m, parent_parser_o,
             parent_parser_op, parent_parser_a, parent_parser_e, parent_parser_i,
-            parent_parser_u, parent_parser_opt, parent_parser_subset,
-            parent_parser_n_subset
+            parent_parser_u, parent_parser_one,
+            parent_parser_n_models, parent_parser_optim
         ],
         description=
         """
         Computes a community from a microbiome
-        Inputs: SBML models (symbionts and optionally host) + seeds + targets or an
-        instance pre-created with miscoto_instance.py,
+        Inputs: SBML models (symbionts and optionally host) + seeds + targets
+        or an instance pre-created with miscoto_instance.py,
         option: soup = minimal size community in a mixed-bag
         framework. minexch = minimal size and minimal exchange community.
-        Can compute one minimal solution and or union, intersection, enumeration of
-        all minimal solutions, subset minimal solutions
+        optimization: cardinal = minimal cardinality solution(s). subset =
+        subset minimal solution(s). Can compute one minimal solution and or
+        union, intersection, enumeration of solutions.
         """,
         usage = """
         **1** from SBML files with or without a host metabolic model
-        miscoto mincom [-m host.sbml] -b symbiont_directory -s seeds.sbml -t targets.sbml -o option [--intersection] [--union] [--enumeration] [--optsol] [--subsetmin] [-nmax N] [--output]
+        miscoto mincom [-m host.sbml] -b symbiont_directory -s seeds.sbml -t targets.sbml -o option [-optim optimization] [--intersection] [--union] [--enumeration] [--onesol] [-n N] [--output]
         \n
         **2** from a pre-computed instance with possibly (additional) seeds or targets
-        miscoto mincom -a instance.lp -o option [-s seeds.sbml] [-t targets.sbml] [--intersection] [--union] [--enumeration] [--optsol] [--subsetmin] [-nmax N] [--output]
+        miscoto mincom -a instance.lp -o option [-s seeds.sbml] [-t targets.sbml] [-optim optimization] [--intersection] [--union] [--enumeration] [--onesol] [-n N] [--output]
         \n
         Option -o is either 'soup' or 'minexch' depending on the wanted modeling method
         \n
-        """
+        Option -optim is either 'cardinal' or 'subset' depending on the wanted optimization
+        """ # noqa
     )
 
     scopes_parser = subparsers.add_parser(
@@ -336,6 +340,10 @@ def main():
     if args.cmd == "scopes":
         run_scopes(args.asp, args.targets, args.seeds, args.bactsymbionts, args.modelhost, args.output)
     elif args.cmd == "mincom":
+        if args.optimization:
+            optim_arg = args.optimization
+        else:
+            optim_arg = 'cardinal'
         if args.intersection:
             intersection_arg = True
         else:
@@ -348,22 +356,17 @@ def main():
             union_arg = True
         else:
             union_arg = False
-        if args.optsol:
-            optsol = True
+        if args.onesol:
+            onesol_arg = True
         else:
-            optsol = False
-        if args.subset_minimal:
-            subset_arg = True
+            onesol_arg = False
+        if args.n_sols:
+            n_sols_arg = int(args.n_sols)
         else:
-            subset_arg = False
-        if args.n_max_subset:
-            n_max_arg = int(args.n_max_subset)
-        else:
-            n_max_arg = 0
+            n_sols_arg = 100
         run_mincom(args.option, args.bactsymbionts, args.asp, args.targets,
-                   args.seeds, args.modelhost, intersection_arg,
-                   enumeration_arg, union_arg, optsol, subset_arg, n_max_arg,
-                   args.output)
+                   args.seeds, args.modelhost, optim_arg, intersection_arg,
+                   enumeration_arg, union_arg, onesol_arg, n_sols_arg, args.output)
     elif args.cmd == "instance":
         run_instance(args.bactsymbionts, args.seeds, args.modelhost, args.targets, args.output)
     elif args.cmd == "focus":
