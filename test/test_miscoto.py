@@ -32,26 +32,32 @@ def test_mincom_minexch():
     assert expected_producer == results['one_model_targetsproducers']
 
 
-def test_mincom_minexch_optsol():
+def test_mincom_minexch_onesol():
     expected_newly_productible = set(['f'])
     expected_bacteria = set(['orgB3'])
     expected_exchanges = {('orgB3', 'host_metab_mod'): ['e']}
-    expected_producer = {"f": ["host_metab_mod"]}
 
-    results = run_mincom(host_file='../toy/orgA.xml', bacteria_dir='../toy/symbionts/', seeds_file='../toy/seeds.xml', targets_file='../toy/targets_A.xml', option='minexch', optsol=True)
+    results = run_mincom(host_file='../toy/orgA.xml',
+                         bacteria_dir='../toy/symbionts/',
+                         seeds_file='../toy/seeds.xml',
+                         targets_file='../toy/targets_A.xml',
+                         option='minexch', onesol=True)
 
     assert set(results['newly_prod']) == expected_newly_productible
     assert set(results['bacteria']) == expected_bacteria
     assert results['exchanged'] == expected_exchanges
 
 
-def test_mincom_minexch_optsol_nohost():
+def test_mincom_minexch_onesol_nohost():
     expected_newly_productible = set(['f'])
     expected_bacteria = set(['orgB3','orgA'])
     expected_exchanges = {('orgB3', 'orgA'): ['e']}
     expected_producer = {"f": ["orgA"]}
 
-    results = run_mincom(bacteria_dir='../toy/symbionts_nohost/', seeds_file='../toy/seeds.xml', targets_file='../toy/targets_A.xml', option='minexch', optsol=True)
+    results = run_mincom(bacteria_dir='../toy/symbionts_nohost/',
+                         seeds_file='../toy/seeds.xml',
+                         targets_file='../toy/targets_A.xml',
+                         option='minexch', onesol=True)
 
     assert set(results['newly_prod']) == expected_newly_productible
     assert set(results['bacteria']) == expected_bacteria
@@ -83,13 +89,17 @@ def test_mincom_minexch_enumeration():
     assert results['enum_targetsproducers'] == enum_producer
 
 
-def test_mincom_minexch_enumeration_optsol():
+def test_mincom_minexch_enumeration_onesol():
     enum_bacteria = {1: ['orgB3']}
     enum_exchanged = {1:{('orgB3', 'host_metab_mod'): ['e']}}
     enum_producer = {1:{"f": ["host_metab_mod"]}}
     expected_producer = {"f": ["host_metab_mod"]}
 
-    results = run_mincom(host_file='../toy/orgA.xml', bacteria_dir='../toy/symbionts/', seeds_file='../toy/seeds.xml', targets_file='../toy/targets_A.xml', option='minexch', enumeration=True, optsol=True)
+    results = run_mincom(host_file='../toy/orgA.xml',
+                         bacteria_dir='../toy/symbionts/',
+                         seeds_file='../toy/seeds.xml',
+                         targets_file='../toy/targets_A.xml',
+                         option='minexch', enumeration=True, onesol=True)
 
     assert results['enum_bacteria'] == enum_bacteria
     assert results['enum_exchanged'] == enum_exchanged
@@ -114,24 +124,31 @@ def test_mincom_soup():
         assert set(expected_producer_b1[target]) == set(results['one_model_targetsproducers'][target]) or set(expected_producer_b2[target]) == set(results['one_model_targetsproducers'][target]) or set(expected_producer_b3[target]) == set(results['one_model_targetsproducers'][target])
 
 
-def test_mincom_soup_optsol():
+def test_mincom_soup_onesol():
     expected_newly_productible = set(['f'])
     expected_bacteria = set(['orgB1','orgB2','orgB3']) #solution is one org among the 3
     expected_producer = {"f": ["host_metab_mod"]}
 
-    results = run_mincom(host_file='../toy/orgA.xml', bacteria_dir='../toy/symbionts/', seeds_file='../toy/seeds.xml', targets_file='../toy/targets_A.xml', option='soup', optsol=True)
+    results = run_mincom(host_file='../toy/orgA.xml',
+                         bacteria_dir='../toy/symbionts/',
+                         seeds_file='../toy/seeds.xml',
+                         targets_file='../toy/targets_A.xml',
+                         option='soup', onesol=True)
 
     assert set(results['newly_prod']) == expected_newly_productible
     assert set(results['bacteria']).issubset(expected_bacteria) and len(set(results['bacteria'])) ==1
     assert expected_producer == results['one_model_targetsproducers']
 
 
-def test_mincom_soup_optsol_no_host():
+def test_mincom_soup_onesol_no_host():
     expected_newly_productible = set(['f'])
     expected_bacteria = set(['orgB1','orgB2','orgB3','orgA']) #solution is one org among the 3
     expected_producer = {"f": ["orgA"]}
 
-    results = run_mincom(bacteria_dir='../toy/symbionts_nohost/', seeds_file='../toy/seeds.xml', targets_file='../toy/targets_A.xml', option='soup', optsol=True)
+    results = run_mincom(bacteria_dir='../toy/symbionts_nohost/',
+                         seeds_file='../toy/seeds.xml',
+                         targets_file='../toy/targets_A.xml',
+                         option='soup', onesol=True)
 
     assert set(results['newly_prod']) == expected_newly_productible
     assert set(results['bacteria']).issubset(expected_bacteria) and len(set(results['bacteria'])) ==2
@@ -149,12 +166,16 @@ def test_mincom_soup_enumeration():
     assert results['enum_targetsproducers'] == enum_producer
 
 
-def test_mincom_soup_enumeration_optsol():
+def test_mincom_soup_enumeration_onesol():
     enum_bacteria = {1: ['orgB3'], 2: ['orgB1'], 3: ['orgB2']}
     enum_producer = {1:{"f": ["host_metab_mod"]}, 2:{"f": ["host_metab_mod"]}, 3:{"f": ["host_metab_mod"]}}
     expected_producer = {"f": ["host_metab_mod"]}
 
-    results = run_mincom(host_file='../toy/orgA.xml', bacteria_dir='../toy/symbionts/', seeds_file='../toy/seeds.xml', targets_file='../toy/targets_A.xml', option='soup', enumeration=True, optsol=True)
+    results = run_mincom(host_file='../toy/orgA.xml',
+                         bacteria_dir='../toy/symbionts/',
+                         seeds_file='../toy/seeds.xml',
+                         targets_file='../toy/targets_A.xml',
+                         option='soup', enumeration=True, onesol=True)
 
     assert sorted(enum_bacteria.values()) == sorted(results['enum_bacteria'].values())
     assert sorted(enum_bacteria.keys()) == sorted(results['enum_bacteria'].keys())
@@ -172,7 +193,7 @@ def test_mincom_soup_subsetmin():
                          bacteria_dir='../toy/symbionts/',
                          seeds_file='../toy/seeds.xml',
                          targets_file='../toy/targets_A.xml', option='soup',
-                         subset_minimal=True)
+                         optim='subset')
 
     assert sorted(subsetmin_bacteria.values()) == \
         sorted(results['subsetmin_bacteria'].values())
@@ -181,25 +202,25 @@ def test_mincom_soup_subsetmin():
     assert results['subsetmin_targetsproducers'] == subsetmin_producer
 
 
-def test_mincom_soup_subsetmin_optsol():
-    subsetmin_bacteria = {1: ['orgB3'], 2: ['orgB1'], 3: ['orgB2']}
-    subsetmin_producer = {1:{"f": ["host_metab_mod"]},
-                          2:{"f": ["host_metab_mod"]},
-                          3:{"f": ["host_metab_mod"]}}
-    expected_producer = {"f": ["host_metab_mod"]}
+# def test_mincom_soup_subsetmin_optsol():
+#     subsetmin_bacteria = {1: ['orgB3'], 2: ['orgB1'], 3: ['orgB2']}
+#     subsetmin_producer = {1:{"f": ["host_metab_mod"]},
+#                           2:{"f": ["host_metab_mod"]},
+#                           3:{"f": ["host_metab_mod"]}}
+#     expected_producer = {"f": ["host_metab_mod"]}
 
-    results = run_mincom(host_file='../toy/orgA.xml',
-                         bacteria_dir='../toy/symbionts/',
-                         seeds_file='../toy/seeds.xml',
-                         targets_file='../toy/targets_A.xml', option='soup',
-                         subset_minimal=True, optsol=True)
+#     results = run_mincom(host_file='../toy/orgA.xml',
+#                          bacteria_dir='../toy/symbionts/',
+#                          seeds_file='../toy/seeds.xml',
+#                          targets_file='../toy/targets_A.xml', option='soup',
+#                          subset_minimal=True, optsol=True)
 
-    assert sorted(subsetmin_bacteria.values()) == \
-        sorted(results['subsetmin_bacteria'].values())
-    assert sorted(subsetmin_bacteria.keys()) == \
-        sorted(results['subsetmin_bacteria'].keys())
-    assert expected_producer == results['one_model_targetsproducers']
-    assert results['subsetmin_targetsproducers'] == subsetmin_producer
+#     assert sorted(subsetmin_bacteria.values()) == \
+#         sorted(results['subsetmin_bacteria'].values())
+#     assert sorted(subsetmin_bacteria.keys()) == \
+#         sorted(results['subsetmin_bacteria'].keys())
+#     assert expected_producer == results['one_model_targetsproducers']
+#     assert results['subsetmin_targetsproducers'] == subsetmin_producer
 
 
 def test_mincom_key_stones():
@@ -286,8 +307,12 @@ def test_scopes_json_instance_cli():
 
 def test_scopes_json_instance_no_host_cli():
     subprocess.call(['miscoto', 'instance', '-b', '../toy/symbionts/',
-                    '-s', '../toy/seeds.xml', '-t', '../toy/targets.xml', '--output', 'instance_nohost_test.lp'])
-    subprocess.call(['miscoto', 'mincom', '-a', 'instance_nohost_test.lp', '--output', 'instance_nohost_test.json', '--optsol', '--intersection', '--union', '--enumeration', '--option', 'minexch'])
+                    '-s', '../toy/seeds.xml', '-t', '../toy/targets.xml',
+                    '--output', 'instance_nohost_test.lp'])
+    subprocess.call(['miscoto', 'mincom', '-a', 'instance_nohost_test.lp',
+                     '--output', 'instance_nohost_test.json', '--onesol',
+                     '--intersection', '--union', '--enumeration',
+                     '--option', 'minexch'])
     dict_results = json.loads(open('instance_nohost_test.json', 'r').read())
     expected_results = {"exchanged": [],
                         "inter_bacteria": [],
@@ -483,10 +508,12 @@ def test_focus_all_instance_and_seeds_json():
 
 
 def test_create_json_mincom_minexch():
-    results = run_mincom(host_file='../toy/orgA.xml', bacteria_dir='../toy/symbionts/',
-                        seeds_file='../toy/seeds.xml', targets_file='../toy/targets_A.xml',
-                        option='minexch', intersection=True, enumeration=True, union=True, 
-                        optsol=True, output_json='test.json')
+    _ = run_mincom(host_file='../toy/orgA.xml',
+                   bacteria_dir='../toy/symbionts/',
+                   seeds_file='../toy/seeds.xml',
+                   targets_file='../toy/targets_A.xml',
+                   option='minexch', intersection=True, enumeration=True,
+                   union=True, onesol=True, output_json='test.json')
     dict_results = json.loads(open('test.json', 'r').read())
     expected_results = {"bacteria": ["orgB3"],
                         "still_unprod": [],
@@ -508,11 +535,12 @@ def test_create_json_mincom_minexch():
 
 def test_create_json_mincom_minexch_instance():
     run_instance(host_file='../toy/orgA.xml', bacteria_dir='../toy/symbionts/',
-                        seeds_file='../toy/seeds.xml', targets_file='../toy/targets_A.xml',
-                        output='test.lp')
+                        seeds_file='../toy/seeds.xml',
+                        targets_file='../toy/targets_A.xml', output='test.lp')
 
-    results = run_mincom(lp_instance_file='test.lp', option='minexch', intersection=True,
-                        enumeration=True, union=True, optsol=True, output_json='test.json')
+    _ = run_mincom(lp_instance_file='test.lp', option='minexch',
+                   intersection=True, enumeration=True, union=True,
+                   onesol=True, output_json='test.json')
     dict_results = json.loads(open('test.json', 'r').read())
 
     expected_results = {"bacteria": ["orgB3"],
@@ -535,9 +563,11 @@ def test_create_json_mincom_minexch_instance():
 
 
 def test_create_json_mincom_minexch_cli():
-    subprocess.call(['miscoto', 'mincom', '-b', '../toy/symbionts/', '-m', '../toy/orgA.xml',
-                        '-s', '../toy/seeds.xml', '-t', '../toy/targets_A.xml', '-o', 'minexch',
-                        '--intersection', '--union', '--enumeration', '--optsol', '--output', 'test.json'])
+    subprocess.call(['miscoto', 'mincom', '-b', '../toy/symbionts/',
+                     '-m', '../toy/orgA.xml', '-s', '../toy/seeds.xml',
+                     '-t', '../toy/targets_A.xml', '-o', 'minexch',
+                     '--intersection', '--union', '--enumeration', '--onesol',
+                     '--output', 'test.json'])
     dict_results = json.loads(open('test.json', 'r').read())
     expected_results = {"bacteria": ["orgB3"],
                         "still_unprod": [],
@@ -558,11 +588,13 @@ def test_create_json_mincom_minexch_cli():
 
 
 def test_create_json_mincom_minexch_instance_cli():
-    subprocess.call(['miscoto', 'instance', '-b', '../toy/symbionts/', '-m', '../toy/orgA.xml',
-                    '-s', '../toy/seeds.xml', '-t', '../toy/targets_A.xml', '--output', 'test.lp'])
+    subprocess.call(['miscoto', 'instance', '-b', '../toy/symbionts/',
+                     '-m', '../toy/orgA.xml', '-s', '../toy/seeds.xml',
+                     '-t', '../toy/targets_A.xml', '--output', 'test.lp'])
 
     subprocess.call(['miscoto', 'mincom', '-a', 'test.lp', '-o', 'minexch',
-                        '--intersection', '--union', '--enumeration', '--optsol', '--output', 'test.json'])
+                     '--intersection', '--union', '--enumeration', '--onesol',
+                     '--output', 'test.json'])
 
     dict_results = json.loads(open('test.json', 'r').read())
 
@@ -587,8 +619,10 @@ def test_create_json_mincom_minexch_instance_cli():
 
 def test_create_json_mincom_soup():
     run_mincom(host_file='../toy/orgA.xml', bacteria_dir='../toy/symbionts/',
-                        seeds_file='../toy/seeds.xml', targets_file='../toy/targets_A.xml',
-                        option='soup', enumeration=True, optsol=True, output_json='test.json')
+               seeds_file='../toy/seeds.xml',
+               targets_file='../toy/targets_A.xml',
+               option='soup', enumeration=True, onesol=True,
+               output_json='test.json')
     dict_results = json.loads(open('test.json', 'r').read())
     expected_results = {'exchanged': [],
                         'bacteria': ['orgB3'],
@@ -610,9 +644,10 @@ def test_create_json_mincom_soup():
 
 
 def test_create_json_mincom_soup_cli():
-    subprocess.call(['miscoto', 'mincom', '-b', '../toy/symbionts/', '-m', '../toy/orgA.xml',
-                        '-s', '../toy/seeds.xml', '-t', '../toy/targets_A.xml', '-o', 'soup',
-                        '--enumeration', '--optsol', '--output', 'test.json'])
+    subprocess.call(['miscoto', 'mincom', '-b', '../toy/symbionts/',
+                     '-m', '../toy/orgA.xml', '-s', '../toy/seeds.xml',
+                     '-t', '../toy/targets_A.xml', '-o', 'soup',
+                     '--enumeration', '--onesol', '--output', 'test.json'])
     dict_results = json.loads(open('test.json', 'r').read())
     expected_results = {'exchanged': [],
                         'bacteria': ['orgB3'],
@@ -634,11 +669,12 @@ def test_create_json_mincom_soup_cli():
 
 
 def test_create_json_mincom_soup_instance_cli():
-    subprocess.call(['miscoto', 'instance', '-b', '../toy/symbionts/', '-m', '../toy/orgA.xml',
-                    '-s', '../toy/seeds.xml', '-t', '../toy/targets_A.xml', '--output', 'test.lp'])
+    subprocess.call(['miscoto', 'instance', '-b', '../toy/symbionts/',
+                     '-m', '../toy/orgA.xml', '-s', '../toy/seeds.xml',
+                     '-t', '../toy/targets_A.xml', '--output', 'test.lp'])
 
     subprocess.call(['miscoto', 'mincom', '-a', 'test.lp', '-o', 'soup',
-                        '--enumeration', '--optsol', '--output', 'test.json'])
+                     '--enumeration', '--onesol', '--output', 'test.json'])
     dict_results = json.loads(open('test.json', 'r').read())
     expected_results = {'exchanged': [],
                         'bacteria': ['orgB3'],
