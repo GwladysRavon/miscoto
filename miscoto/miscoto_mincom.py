@@ -209,19 +209,6 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
             "ERROR missing input: missing instance or symbionts/targets/seeds")
         logger.info(pusage)
         quit()
-
-    if not onesol and not union and not enumeration and not intersection:
-        logger.info(
-            "No choice of solution provided. Will compute one optimal " +
-            "solution by default"
-        )
-        onesol = True
-
-    if optim == 'cardinal':
-        logger.info('\nFinding optimal communities for target production...')
-    else:
-        logger.info('\nFinding subset minimal communities for target ' +
-                    'production...')
         
     #ground the instance
     instances = [lp_instance_file]
@@ -239,222 +226,238 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
                                                                  encodings)
     print(encodings)
 
-# one solution
-    if onesol:
-        logger.info('\n*** ONE MINIMAL SOLUTION ***')
-        one_model = query.get_communities_from_g(grounded_instance)
-        score = one_model[1]
-        optimum = ','.join(map(str, score))
-        one_model = one_model[0]
-        still_unprod = []
-        bacteria = []
-        newly_prod = []
-        prod_targets = []
-        exchanged = {}
-        target_producers = {}
-        for pred in one_model:
-            if pred == 'unproducible_target':
-                for a in one_model[pred, 1]:
-                    still_unprod.append(a[0])
-            elif pred == 'newly_producible_target':
-                for a in one_model[pred, 1]:
-                    newly_prod.append(a[0])
-            elif pred == 'producible_target':
-                for a in one_model[pred, 1]:
-                    prod_targets.append(a[0])
-            elif pred == 'chosen_bacteria':
-                for a in one_model[pred, 1]:
-                    bacteria.append(a[0])
-            elif pred == 'exchanged':
-                for a in one_model[pred, 4]:
-                    if (a[2], a[3]) in exchanged:  #exchanged[(from,to)]=[(what,compartto);(what,compartto)]
-                        exchanged[(a[2], a[3])].append(a[0])
-                    else:
-                        exchanged[(a[2], a[3])] = []
-                        exchanged[(a[2], a[3])].append(a[0])
-            elif pred == 'target_producer_coop_selectedcom':
-                for a in one_model[pred, 2]:
-                    if not a[1] in target_producers:
-                        target_producers[a[1]] = [a[0]]
-                    else:
-                        target_producers[a[1]].append(a[0])
-        logger.info(str(len(newly_prod)) + ' newly producible target(s):')
-        logger.info("\n".join(newly_prod))
-        logger.info('Still ' + str(len(still_unprod)) + ' unproducible target(s):')
-        logger.info("\n".join(still_unprod))
-        logger.info('Minimal set of bacteria of size ' + str(len(bacteria)))
-        logger.info("\n".join(bacteria))
-        if len(exchanged) >= 1:
-            logger.info('Minimal set of exchanges of size => ' +
-                        str(sum(len(v) for v in exchanged.values())))
-            for fromto in exchanged:
-                logger.info("\texchange(s) from " + fromto[0] + ' to ' +
-                            fromto[1] + " = " + ','.join(exchanged[fromto]))
-        results['one_model_targetsproducers'] = target_producers
-        results['one_model'] = one_model
-        results['exchanged'] = exchanged
-        results['bacteria'] = bacteria
-        results['still_unprod'] = still_unprod
-        results['newly_prod'] = newly_prod
-        results['producible'] = prod_targets
-
-# union of solutions
-    if union:
-        logger.info('\n*** UNION OF MINIMAL SOLUTION ***')
-        try:
-            if onesol:
-                union_m = query.get_union_communities_from_g(grounded_instance, optimum)
-            else:
-                union_m = query.get_union_communities_from_g_noopti(grounded_instance)
-        except IndexError:
-            logger.error(
-                "No stable model was found. Possible troubleshooting: no harmony between names for identical metabolites among host and microbes"
+    if optim == 'cardinal':
+        if not onesol and not union and not enumeration and not intersection:
+            logger.info(
+                "No choice of solution provided. Will compute one optimal " +
+                "solution by default"
             )
-            quit()
-        union_score = union_m[1]
-        optimum_union = ','.join(map(str, union_score))
-        union_m = union_m[0]
-        union_bacteria = []
-        union_exchanged = {}
-        union_target_producers = {}
-        for pred in union_m :
-            if pred == 'chosen_bacteria':
-                for a in union_m[pred, 1]:
-                    union_bacteria.append(a[0])
-            elif pred == 'exchanged':
-                for a in union_m[pred, 4]:
-                    if (a[2], a[3]) in union_exchanged:  #union_exchanged[(from,to)]=[(what,compartto);(what,compartto)]
-                        union_exchanged[(a[2], a[3])].append(a[0])
-                    else:
-                        union_exchanged[(a[2], a[3])] = []
-                        union_exchanged[(a[2], a[3])].append( a[0])
-            elif pred == 'target_producer_coop_selectedcom':
-                for a in union_m[pred, 2]:
-                    if not a[1] in union_target_producers:
-                        union_target_producers[a[1]] = [a[0]]
-                    else:
-                        union_target_producers[a[1]].append(a[0])
-        logger.info('Union of minimal sets of bacteria, with optimum = ' +
-                    optimum_union + ' comprises ' + str(len(union_bacteria)) +
-                    ' bacteria')
-        logger.info("\n".join(union_bacteria))
-        if len(union_exchanged) >= 1:
-            logger.info('\nExchanges in union => ' +
-                        str(sum(len(v) for v in union_exchanged.values())))
-            for fromto in union_exchanged:
-                logger.info('\texchange(s) from ' + fromto[0] + ' to ' +
-                            fromto[1] + " = " +
-                            ','.join(union_exchanged[fromto]))
-        results['union_exchanged'] = union_exchanged
-        results['union_bacteria'] = union_bacteria
-        results['score_optimum_union'] = optimum_union
-        results['union_targetsproducers'] = union_target_producers
+            onesol = True
 
-# intersection of solutions
-    if intersection:
-        logger.info('\n*** INTERSECTION OF MINIMAL SOLUTION ***')
+        logger.info('\nFinding optimal communities for target production...')
+        optimum = ''
+    # one solution
         if onesol:
-            intersection_m = query.get_intersection_communities_from_g(grounded_instance, optimum)
-        else:
-            intersection_m = query.get_intersection_communities_from_g_noopti(grounded_instance)
-        intersection_score = intersection_m[1]
-        optimum_inter = ','.join(map(str, intersection_score))
-        intersection_m = intersection_m[0]
-        inter_bacteria = []
-        inter_exchanged = {}
-        inter_target_producers = {}
-        for pred in intersection_m :
-            if pred == 'chosen_bacteria':
-                for a in intersection_m[pred, 1]:
-                    inter_bacteria.append(a[0])
-            elif pred == 'exchanged':
-                for a in intersection_m[pred, 4]:
-                    if (a[2], a[3]) in inter_exchanged:  #inter_exchanged[(from,to)]=[(what,compartto);(what,compartto)]
-                        inter_exchanged[(a[2], a[3])].append(a[0])
-                    else:
-                        inter_exchanged[(a[2], a[3])] = []
-                        inter_exchanged[(a[2], a[3])].append(a[0])
-            elif pred == 'target_producer_coop_selectedcom':
-                for a in intersection_m[pred, 2]:
-                    if not a[1] in inter_target_producers:
-                        inter_target_producers[a[1]] = [a[0]]
-                    else:
-                        inter_target_producers[a[1]].append(a[0])
-        logger.info('Intersection of minimal sets of bacteria, with optimum = '
-                    + optimum_inter + ' comprises ' +
-                    str(len(inter_bacteria)) + ' bacteria')
-        logger.info("\n".join(inter_bacteria))
-        if len(inter_exchanged) >= 1:
-            logger.info('\nExchanges in intersection => ' +
-                        str(sum(len(v) for v in inter_exchanged.values())))
-            for fromto in inter_exchanged:
-                logger.info('\texchange(s) from ' + fromto[0] + ' to ' +
-                            fromto[1] + " = " +
-                            ','.join(inter_exchanged[fromto]))
-        results['inter_exchanged'] = inter_exchanged
-        results['inter_bacteria'] = inter_bacteria
-        results['score_optimum_inter'] = optimum_inter
-        results['inter_targetsproducers'] = inter_target_producers
-
-# enumeration of all solutions
-    if enumeration:
-        logger.info('\n*** ENUMERATION OF MINIMAL SOLUTION ***')
-        if onesol:
-            all_models = query.get_all_communities_from_g(grounded_instance, optimum)
-        else:
-            all_models = query.get_all_communities_from_g_noopti(grounded_instance)
-        count = 1
-
-        results['enum_bacteria']  = {}
-        results['enum_exchanged'] = {}
-        results['enum_targetsproducers'] = {}
-        for model in all_models:
-            enum_bacteria_this_sol = []
-            enum_exchanged_this_sol = {}
-            target_producers_this_sol = {}
-            logger.info('\nSolution ' + str(count))
-            for pred in model:
-                if pred == 'chosen_bacteria':
-                    for a in model[pred, 1]:
-                        enum_bacteria_this_sol.append(a[0])
+            logger.info('\n*** ONE MINIMAL SOLUTION ***')
+            one_model = query.get_communities_from_g_new(grounded_instance)
+            score = one_model[1]
+            optimum = ','.join(map(str, score))
+            one_model = one_model[0]
+            still_unprod = []
+            bacteria = []
+            newly_prod = []
+            prod_targets = []
+            exchanged = {}
+            target_producers = {}
+            for pred in one_model:
+                if pred == 'unproducible_target':
+                    for a in one_model[pred, 1]:
+                        still_unprod.append(a[0])
+                elif pred == 'newly_producible_target':
+                    for a in one_model[pred, 1]:
+                        newly_prod.append(a[0])
+                elif pred == 'producible_target':
+                    for a in one_model[pred, 1]:
+                        prod_targets.append(a[0])
+                elif pred == 'chosen_bacteria':
+                    for a in one_model[pred, 1]:
+                        bacteria.append(a[0])
                 elif pred == 'exchanged':
-                    for a in model[pred, 4]:
-                        if (a[2], a[3]) in enum_exchanged_this_sol:  #enum_exchanged_this_sol[(from,to)]=[(what,compartto);(what,compartto)]
-                            enum_exchanged_this_sol[(a[2], a[3])].append(a[0])
+                    for a in one_model[pred, 4]:
+                        if (a[2], a[3]) in exchanged:  #exchanged[(from,to)]=[(what,compartto);(what,compartto)]
+                            exchanged[(a[2], a[3])].append(a[0])
                         else:
-                            enum_exchanged_this_sol[(a[2], a[3])] = []
-                            enum_exchanged_this_sol[(a[2], a[3])].append(a[0])
+                            exchanged[(a[2], a[3])] = []
+                            exchanged[(a[2], a[3])].append(a[0])
                 elif pred == 'target_producer_coop_selectedcom':
-                    for a in model[pred, 2]:
-                        if not a[1] in target_producers_this_sol:
-                            target_producers_this_sol[a[1]] = [a[0]]
+                    for a in one_model[pred, 2]:
+                        if not a[1] in target_producers:
+                            target_producers[a[1]] = [a[0]]
                         else:
-                            target_producers_this_sol[a[1]].append(a[0])
-            logger.info("\t" + str(len(enum_bacteria_this_sol)) +
-                        " bacterium(ia) in solution " + str(count))
-            for elem in enum_bacteria_this_sol:
-                logger.info("\t" + elem)
-            if len(enum_exchanged_this_sol) >= 1:
-                logger.info("\t" +
-                            str(sum(len(v) for v in enum_exchanged_this_sol.values())) +
-                            " exchange(s) in solution " + str(count))
-                for fromto in enum_exchanged_this_sol:
+                            target_producers[a[1]].append(a[0])
+            logger.info(str(len(newly_prod)) + ' newly producible target(s):')
+            logger.info("\n".join(newly_prod))
+            logger.info('Still ' + str(len(still_unprod)) + ' unproducible target(s):')
+            logger.info("\n".join(still_unprod))
+            logger.info('Minimal set of bacteria of size ' + str(len(bacteria)))
+            logger.info("\n".join(bacteria))
+            if len(exchanged) >= 1:
+                logger.info('Minimal set of exchanges of size => ' +
+                            str(sum(len(v) for v in exchanged.values())))
+                for fromto in exchanged:
+                    logger.info("\texchange(s) from " + fromto[0] + ' to ' +
+                                fromto[1] + " = " +
+                                ','.join(exchanged[fromto]))
+            results['one_model_targetsproducers'] = target_producers
+            results['one_model'] = one_model
+            results['exchanged'] = exchanged
+            results['bacteria'] = bacteria
+            results['still_unprod'] = still_unprod
+            results['newly_prod'] = newly_prod
+            results['producible'] = prod_targets
+
+    # union of solutions
+        if union:
+            logger.info('\n*** UNION OF MINIMAL SOLUTION ***')
+            try:
+                union_m = query.get_communities_from_g_new(grounded_instance,
+                                                           mode='union',
+                                                           optimum=optimum)
+            except IndexError:
+                logger.error(
+                "No stable model was found. Possible troubleshooting: no " + \
+                    "harmony between names for identical metabolites " + \
+                        "among host and microbes"
+                )
+                quit()
+            union_score = union_m[1]
+            optimum_union = ','.join(map(str, union_score))
+            union_m = union_m[0]
+            union_bacteria = []
+            union_exchanged = {}
+            union_target_producers = {}
+            for pred in union_m :
+                if pred == 'chosen_bacteria':
+                    for a in union_m[pred, 1]:
+                        union_bacteria.append(a[0])
+                elif pred == 'exchanged':
+                    for a in union_m[pred, 4]:
+                        if (a[2], a[3]) in union_exchanged:  #union_exchanged[(from,to)]=[(what,compartto);(what,compartto)]
+                            union_exchanged[(a[2], a[3])].append(a[0])
+                        else:
+                            union_exchanged[(a[2], a[3])] = []
+                            union_exchanged[(a[2], a[3])].append( a[0])
+                elif pred == 'target_producer_coop_selectedcom':
+                    for a in union_m[pred, 2]:
+                        if not a[1] in union_target_producers:
+                            union_target_producers[a[1]] = [a[0]]
+                        else:
+                            union_target_producers[a[1]].append(a[0])
+            logger.info('Union of minimal sets of bacteria, with optimum = ' +
+                        optimum_union + ' comprises ' +
+                        str(len(union_bacteria)) + ' bacteria')
+            logger.info("\n".join(union_bacteria))
+            if len(union_exchanged) >= 1:
+                logger.info('\nExchanges in union => ' +
+                            str(sum(len(v) for v in union_exchanged.values())))
+                for fromto in union_exchanged:
                     logger.info('\texchange(s) from ' + fromto[0] + ' to ' +
                                 fromto[1] + " = " +
-                                ','.join(enum_exchanged_this_sol[fromto]))
-            results['enum_exchanged'][count] = enum_exchanged_this_sol
-            results['enum_bacteria'][count] = enum_bacteria_this_sol
-            results['enum_targetsproducers'][count] = target_producers_this_sol
-            count+=1
+                                ','.join(union_exchanged[fromto]))
+            results['union_exchanged'] = union_exchanged
+            results['union_bacteria'] = union_bacteria
+            results['score_optimum_union'] = optimum_union
+            results['union_targetsproducers'] = union_target_producers
+
+    # intersection of solutions
+        if intersection:
+            logger.info('\n*** INTERSECTION OF MINIMAL SOLUTION ***')
+            intersection_m = \
+                query.get_communities_from_g_new(grounded_instance,
+                                                 mode='intersection',
+                                                 optimum=optimum)
+            intersection_score = intersection_m[1]
+            optimum_inter = ','.join(map(str, intersection_score))
+            intersection_m = intersection_m[0]
+            inter_bacteria = []
+            inter_exchanged = {}
+            inter_target_producers = {}
+            for pred in intersection_m :
+                if pred == 'chosen_bacteria':
+                    for a in intersection_m[pred, 1]:
+                        inter_bacteria.append(a[0])
+                elif pred == 'exchanged':
+                    for a in intersection_m[pred, 4]:
+                        if (a[2], a[3]) in inter_exchanged:  #inter_exchanged[(from,to)]=[(what,compartto);(what,compartto)]
+                            inter_exchanged[(a[2], a[3])].append(a[0])
+                        else:
+                            inter_exchanged[(a[2], a[3])] = []
+                            inter_exchanged[(a[2], a[3])].append(a[0])
+                elif pred == 'target_producer_coop_selectedcom':
+                    for a in intersection_m[pred, 2]:
+                        if not a[1] in inter_target_producers:
+                            inter_target_producers[a[1]] = [a[0]]
+                        else:
+                            inter_target_producers[a[1]].append(a[0])
+            logger.info('Intersection of minimal sets of bacteria, with optimum = '
+                        + optimum_inter + ' comprises ' +
+                        str(len(inter_bacteria)) + ' bacteria')
+            logger.info("\n".join(inter_bacteria))
+            if len(inter_exchanged) >= 1:
+                logger.info('\nExchanges in intersection => ' +
+                            str(sum(len(v) for v in inter_exchanged.values())))
+                for fromto in inter_exchanged:
+                    logger.info('\texchange(s) from ' + fromto[0] + ' to ' +
+                                fromto[1] + " = " +
+                                ','.join(inter_exchanged[fromto]))
+            results['inter_exchanged'] = inter_exchanged
+            results['inter_bacteria'] = inter_bacteria
+            results['score_optimum_inter'] = optimum_inter
+            results['inter_targetsproducers'] = inter_target_producers
+
+    # enumeration of all solutions
+        if enumeration:
+            logger.info('\n*** ENUMERATION OF MINIMAL SOLUTION ***')
+            all_models = query.get_communities_from_g_new(grounded_instance,
+                                                          mode='enumeration',
+                                                          optimum=optimum,
+                                                          n_sols=n_sols)
+            count = 1
+
+            results['enum_bacteria']  = {}
+            results['enum_exchanged'] = {}
+            results['enum_targetsproducers'] = {}
+            for model in all_models:
+                enum_bacteria_this_sol = []
+                enum_exchanged_this_sol = {}
+                target_producers_this_sol = {}
+                logger.info('\nSolution ' + str(count))
+                for pred in model:
+                    if pred == 'chosen_bacteria':
+                        for a in model[pred, 1]:
+                            enum_bacteria_this_sol.append(a[0])
+                    elif pred == 'exchanged':
+                        for a in model[pred, 4]:
+                            if (a[2], a[3]) in enum_exchanged_this_sol:  #enum_exchanged_this_sol[(from,to)]=[(what,compartto);(what,compartto)]
+                                enum_exchanged_this_sol[(a[2], a[3])].append(a[0])
+                            else:
+                                enum_exchanged_this_sol[(a[2], a[3])] = []
+                                enum_exchanged_this_sol[(a[2], a[3])].append(a[0])
+                    elif pred == 'target_producer_coop_selectedcom':
+                        for a in model[pred, 2]:
+                            if not a[1] in target_producers_this_sol:
+                                target_producers_this_sol[a[1]] = [a[0]]
+                            else:
+                                target_producers_this_sol[a[1]].append(a[0])
+                logger.info("\t" + str(len(enum_bacteria_this_sol)) +
+                            " bacterium(ia) in solution " + str(count))
+                for elem in enum_bacteria_this_sol:
+                    logger.info("\t" + elem)
+                if len(enum_exchanged_this_sol) >= 1:
+                    logger.info("\t" +
+                                str(sum(len(v) for v in
+                                        enum_exchanged_this_sol.values())) +
+                                " exchange(s) in solution " + str(count))
+                    for fromto in enum_exchanged_this_sol:
+                        logger.info('\texchange(s) from ' + fromto[0] +
+                                    ' to ' + fromto[1] + " = " +
+                                    ','.join(enum_exchanged_this_sol[fromto]))
+                results['enum_exchanged'][count] = enum_exchanged_this_sol
+                results['enum_bacteria'][count] = enum_bacteria_this_sol
+                results['enum_targetsproducers'][count] = \
+                    target_producers_this_sol
+                count+=1
 
 # subset minimal solutions
-    if subset_minimal:
-        logger.info('\nFinding subset minimal communities for target '+
+    elif optim == 'subset':        
+        logger.info('\nFinding subset minimal communities for target ' +
                     'production...')
-        grounded_instance = query.get_grounded_communities_from_file(instances, [encoding])
         logger.info('\n*** SUBSET MINIMAL SOLTUTIONS ***')
-        all_models = query.get_subset_minimal_from_g(grounded_instance,
-                                                     n_sols)
+        grounded_instance = \
+            query.get_grounded_communities_from_file(instances, [encoding])
+        all_models = query.get_communities_from_g_new(grounded_instance,
+                                                      optim='subset',
+                                                      n_sols=n_sols)
         count = 1
 
         results['subsetmin_bacteria']  = {}

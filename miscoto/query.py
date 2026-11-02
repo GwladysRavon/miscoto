@@ -13,9 +13,91 @@
 # along with this program. If not, see <http://www.gnu.org/licenses/>
 
 import os
-import tempfile
 import clyngor
 from miscoto import utils
+
+
+def _get_clingo_options_str(optim='cardinal', mode='onesol', optimum=''):
+    """Get clingo options string.
+
+    Args:
+        optim (str, optional). Defaults to 'cardinal'. Optimization method
+        mode(str, optional). Defaults to 'onesol'. Type of solutions to compute
+        optimum (str, optional): Defaults to empty string. Optimal score
+
+    Returns:
+        options (str): Clingo options.
+    """
+    assert optim in ['cardinal', 'subset'], "Optim must cardinal or subset."
+    assert mode in ['onesol', 'union', 'intersection', 'enumeration'], \
+        "Wrong mode argument (onesol, union, intersection or enumeration)."
+
+    if len(optimum) > 0:
+        optimum = f',{optimum}'
+
+    if optim == 'cardinal':
+        config = '--configuration jumpy'
+        opt_strategy = '--opt-strategy=usc,5'
+        opt_mod = '--opt-mode=optN' + optimum
+
+        if mode == 'onesol':
+            opt_strategy = '--opt-strategy=usc,oll'
+            opt_mod = ''
+            enum_mode = ''
+        elif mode == 'union':
+            enum_mode = '--enum-mode=brave'
+        elif mode == 'intersection':
+            enum_mode = '--enum-mode=cautious'
+        elif mode == 'enumeration':
+            config = '--configuration handy'
+            enum_mode = ''
+
+        options = f"{config} {opt_strategy} {opt_mod} {enum_mode}"
+
+    else:
+        options = '--configuration jumpy --heuristic=Domain ' + \
+            '--enum-mode=domRec --dom-mod=5,16'
+
+    return options
+
+
+def get_communities_from_g_new(grounding, optim='cardinal', mode='onesol',
+                               optimum='', n_sols=100):
+    """Get optimal community, from grounding.
+
+    Args:
+        grounding (bytes): Grounded model
+        optim (str, optional). Defaults to 'cardinal'. Optimization method
+        mode(str, optional). Defaults to 'onesol'. Type of solutions to compute
+        optimum (str, optional): Defaults to empty string. Optimal score
+        n_sols (int, optional): Defaults to 100.
+            Maximum number of solutions to compute
+
+    Returns:
+        model (TermSet): Solution
+    """
+    assert optim in ['cardinal', 'subset'], "Optim must cardinal or subset."
+    assert mode in ['onesol', 'union', 'intersection', 'enumeration'], \
+        "Wrong mode argument (onesol, union, intersection or enumeration)."
+
+    clingo_options = _get_clingo_options_str(optim, mode, optimum)
+    tmp = clyngor.solve_from_grounded(grounding, options=clingo_options,
+                                      nb_model=n_sols,
+                                      use_clingo_module=False)
+
+    if optim == 'cardinal' and mode != 'enumeration':
+        models = tmp.discard_quotes.by_arity.with_optimization
+        model = list(models)[-1]
+
+    elif optim == 'cardinal' and mode == 'enumeration':
+        models = tmp.discard_quotes.by_arity
+        model = clyngor.opt_models_from_clyngor_answers(models)
+
+    else:
+        model = tmp.discard_quotes.by_arity
+
+    return model
+
 
 def get_scopes(instances, encoding):
     """Get metabolic scope of a microbiota
