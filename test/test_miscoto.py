@@ -27,8 +27,8 @@ def test_mincom_minexch():
     results = run_mincom(host_file='../toy/orgA.xml', bacteria_dir='../toy/symbionts/', seeds_file='../toy/seeds.xml', targets_file='../toy/targets_A.xml', option='minexch')
 
     assert set(results['newly_prod']) == expected_newly_productible
-    assert set(results['bacteria']) == expected_bacteria
-    assert results['exchanged'] == expected_exchange
+    assert set(results['one_model_bacteria']) == expected_bacteria
+    assert results['one_model_exchanged'] == expected_exchange
     assert expected_producer == results['one_model_targetsproducers']
 
 
@@ -44,8 +44,8 @@ def test_mincom_minexch_onesol():
                          option='minexch', onesol=True)
 
     assert set(results['newly_prod']) == expected_newly_productible
-    assert set(results['bacteria']) == expected_bacteria
-    assert results['exchanged'] == expected_exchanges
+    assert set(results['one_model_bacteria']) == expected_bacteria
+    assert results['one_model_exchanged'] == expected_exchanges
 
 
 def test_mincom_minexch_onesol_nohost():
@@ -60,8 +60,8 @@ def test_mincom_minexch_onesol_nohost():
                          option='minexch', onesol=True)
 
     assert set(results['newly_prod']) == expected_newly_productible
-    assert set(results['bacteria']) == expected_bacteria
-    assert results['exchanged'] == expected_exchanges
+    assert set(results['one_model_bacteria']) == expected_bacteria
+    assert results['one_model_exchanged'] == expected_exchanges
     assert expected_producer == results['one_model_targetsproducers']
 
 
@@ -119,7 +119,8 @@ def test_mincom_soup():
 
     assert set(results['newly_prod']) == expected_newly_productible
     assert set(results['producible']) == expected_producible
-    assert set(results['bacteria']).issubset(expected_bacteria) and len(set(results['bacteria'])) ==1
+    assert set(results['one_model_bacteria']).issubset(expected_bacteria) and \
+        len(set(results['one_model_bacteria'])) == 1
     for target in expected_producible:
         assert set(expected_producer_b1[target]) == set(results['one_model_targetsproducers'][target]) or set(expected_producer_b2[target]) == set(results['one_model_targetsproducers'][target]) or set(expected_producer_b3[target]) == set(results['one_model_targetsproducers'][target])
 
@@ -136,7 +137,8 @@ def test_mincom_soup_onesol():
                          option='soup', onesol=True)
 
     assert set(results['newly_prod']) == expected_newly_productible
-    assert set(results['bacteria']).issubset(expected_bacteria) and len(set(results['bacteria'])) ==1
+    assert set(results['one_model_bacteria']).issubset(expected_bacteria) and \
+        len(set(results['one_model_bacteria'])) ==1
     assert expected_producer == results['one_model_targetsproducers']
 
 
@@ -151,7 +153,8 @@ def test_mincom_soup_onesol_no_host():
                          option='soup', onesol=True)
 
     assert set(results['newly_prod']) == expected_newly_productible
-    assert set(results['bacteria']).issubset(expected_bacteria) and len(set(results['bacteria'])) ==2
+    assert set(results['one_model_bacteria']).issubset(expected_bacteria) and \
+        len(set(results['one_model_bacteria'])) ==2
     assert expected_producer == results['one_model_targetsproducers']
 
 
@@ -196,10 +199,10 @@ def test_mincom_soup_subsetmin():
                          optim='subset')
 
     assert sorted(subsetmin_bacteria.values()) == \
-        sorted(results['subsetmin_bacteria'].values())
+        sorted(results['subset_bacteria'].values())
     assert sorted(subsetmin_bacteria.keys()) == \
-        sorted(results['subsetmin_bacteria'].keys())
-    assert results['subsetmin_targetsproducers'] == subsetmin_producer
+        sorted(results['subset_bacteria'].keys())
+    assert results['subset_targetsproducers'] == subsetmin_producer
 
 
 # def test_mincom_soup_subsetmin_optsol():
@@ -314,7 +317,7 @@ def test_scopes_json_instance_no_host_cli():
                      '--intersection', '--union', '--enumeration',
                      '--option', 'minexch'])
     dict_results = json.loads(open('instance_nohost_test.json', 'r').read())
-    expected_results = {"exchanged": [],
+    expected_results = {"one_model_exchanged": [],
                         "inter_bacteria": [],
                         "inter_exchanged": [],
                         "inter_targetsproducers": {},
@@ -515,7 +518,7 @@ def test_create_json_mincom_minexch():
                    option='minexch', intersection=True, enumeration=True,
                    union=True, onesol=True, output_json='test.json')
     dict_results = json.loads(open('test.json', 'r').read())
-    expected_results = {"bacteria": ["orgB3"],
+    expected_results = {"one_model_bacteria": ["orgB3"],
                         "still_unprod": [],
                         "newly_prod": ["f"],
                         "union_bacteria": ["orgB3"],
@@ -526,7 +529,7 @@ def test_create_json_mincom_minexch():
                         "enum_exchanged": {"1": [{"what": ["e"],"from_to": ["orgB3","host_metab_mod"]}]},
                         "union_exchanged": [{"what": ["e"],"from_to": ["orgB3","host_metab_mod"]}],
                         "inter_exchanged": [{"what": ["e"],"from_to": ["orgB3","host_metab_mod"]}],
-                        "exchanged": [{"what": ["e"],"from_to": ["orgB3","host_metab_mod"]}]
+                        "one_model_exchanged": [{"what": ["e"],"from_to": ["orgB3","host_metab_mod"]}]
                     }
     for result_key in expected_results:
         assert sorted(dict_results[result_key]) == sorted(expected_results[result_key])
@@ -543,7 +546,7 @@ def test_create_json_mincom_minexch_instance():
                    onesol=True, output_json='test.json')
     dict_results = json.loads(open('test.json', 'r').read())
 
-    expected_results = {"bacteria": ["orgB3"],
+    expected_results = {"one_model_bacteria": ["orgB3"],
                         "still_unprod": [],
                         "newly_prod": ["f"],
                         "union_bacteria": ["orgB3"],
@@ -554,7 +557,7 @@ def test_create_json_mincom_minexch_instance():
                         "enum_exchanged": {"1": [{"what": ["e"],"from_to": ["orgB3","host_metab_mod"]}]},
                         "union_exchanged": [{"what": ["e"],"from_to": ["orgB3","host_metab_mod"]}],
                         "inter_exchanged": [{"what": ["e"],"from_to": ["orgB3","host_metab_mod"]}],
-                        "exchanged": [{"what": ["e"],"from_to": ["orgB3","host_metab_mod"]}]
+                        "one_model_exchanged": [{"what": ["e"],"from_to": ["orgB3","host_metab_mod"]}]
                     }
     for result_key in expected_results:
         assert sorted(dict_results[result_key]) == sorted(expected_results[result_key])
@@ -569,7 +572,7 @@ def test_create_json_mincom_minexch_cli():
                      '--intersection', '--union', '--enumeration', '--onesol',
                      '--output', 'test.json'])
     dict_results = json.loads(open('test.json', 'r').read())
-    expected_results = {"bacteria": ["orgB3"],
+    expected_results = {"one_model_bacteria": ["orgB3"],
                         "still_unprod": [],
                         "newly_prod": ["f"],
                         "union_bacteria": ["orgB3"],
@@ -580,7 +583,7 @@ def test_create_json_mincom_minexch_cli():
                         "enum_exchanged": {"1": [{"what": ["e"],"from_to": ["orgB3","host_metab_mod"]}]},
                         "union_exchanged": [{"what": ["e"],"from_to": ["orgB3","host_metab_mod"]}],
                         "inter_exchanged": [{"what": ["e"],"from_to": ["orgB3","host_metab_mod"]}],
-                        "exchanged": [{"what": ["e"],"from_to": ["orgB3","host_metab_mod"]}]
+                        "one_model_exchanged": [{"what": ["e"],"from_to": ["orgB3","host_metab_mod"]}]
                     }
     for result_key in expected_results:
         assert sorted(dict_results[result_key]) == sorted(expected_results[result_key])
@@ -598,7 +601,7 @@ def test_create_json_mincom_minexch_instance_cli():
 
     dict_results = json.loads(open('test.json', 'r').read())
 
-    expected_results = {"bacteria": ["orgB3"],
+    expected_results = {"one_model_bacteria": ["orgB3"],
                         "still_unprod": [],
                         "newly_prod": ["f"],
                         "union_bacteria": ["orgB3"],
@@ -609,7 +612,7 @@ def test_create_json_mincom_minexch_instance_cli():
                         "enum_exchanged": {"1": [{"what": ["e"],"from_to": ["orgB3","host_metab_mod"]}]},
                         "union_exchanged": [{"what": ["e"],"from_to": ["orgB3","host_metab_mod"]}],
                         "inter_exchanged": [{"what": ["e"],"from_to": ["orgB3","host_metab_mod"]}],
-                        "exchanged": [{"what": ["e"],"from_to": ["orgB3","host_metab_mod"]}]
+                        "one_model_exchanged": [{"what": ["e"],"from_to": ["orgB3","host_metab_mod"]}]
                     }
     for result_key in expected_results:
         assert sorted(dict_results[result_key]) == sorted(expected_results[result_key])
@@ -624,8 +627,8 @@ def test_create_json_mincom_soup():
                option='soup', enumeration=True, onesol=True,
                output_json='test.json')
     dict_results = json.loads(open('test.json', 'r').read())
-    expected_results = {'exchanged': [],
-                        'bacteria': ['orgB3'],
+    expected_results = {'one_model_exchanged': [],
+                        'one_model_bacteria': ['orgB3'],
                         'still_unprod': [],
                         'newly_prod': ['f'],
                         'enum_exchanged': {'1': {}, '2': {}, '3': {}},
@@ -634,8 +637,9 @@ def test_create_json_mincom_soup():
 
     assert dict_results['one_model']['newly_producible_target'] == ['f']
     assert set(dict_results['one_model']['chosen_bacteria']).issubset(bacts)
-    assert dict_results['exchanged'] == expected_results['exchanged']
-    assert set(dict_results['bacteria']).issubset(bacts)
+    assert dict_results['one_model_exchanged'] == \
+        expected_results['one_model_exchanged']
+    assert set(dict_results['one_model_bacteria']).issubset(bacts)
     assert dict_results['still_unprod'] == expected_results['still_unprod']
     assert dict_results['newly_prod'] == expected_results['newly_prod']
     assert bacts == set([y for x in list(dict_results['enum_bacteria'].values()) for y in x])
@@ -649,8 +653,8 @@ def test_create_json_mincom_soup_cli():
                      '-t', '../toy/targets_A.xml', '-o', 'soup',
                      '--enumeration', '--onesol', '--output', 'test.json'])
     dict_results = json.loads(open('test.json', 'r').read())
-    expected_results = {'exchanged': [],
-                        'bacteria': ['orgB3'],
+    expected_results = {'one_model_exchanged': [],
+                        'one_model_bacteria': ['orgB3'],
                         'still_unprod': [],
                         'newly_prod': ['f'],
                         'enum_exchanged': {'1': {}, '2': {}, '3': {}},
@@ -659,8 +663,9 @@ def test_create_json_mincom_soup_cli():
 
     assert dict_results['one_model']['newly_producible_target'] == ['f']
     assert set(dict_results['one_model']['chosen_bacteria']).issubset(bacts)
-    assert dict_results['exchanged'] == expected_results['exchanged']
-    assert set(dict_results['bacteria']).issubset(bacts)
+    assert dict_results['one_model_exchanged'] == \
+        expected_results['one_model_exchanged']
+    assert set(dict_results['one_model_bacteria']).issubset(bacts)
     assert dict_results['still_unprod'] == expected_results['still_unprod']
     assert dict_results['newly_prod'] == expected_results['newly_prod']
     assert bacts == set([y for x in list(dict_results['enum_bacteria'].values()) for y in x])
@@ -676,8 +681,8 @@ def test_create_json_mincom_soup_instance_cli():
     subprocess.call(['miscoto', 'mincom', '-a', 'test.lp', '-o', 'soup',
                      '--enumeration', '--onesol', '--output', 'test.json'])
     dict_results = json.loads(open('test.json', 'r').read())
-    expected_results = {'exchanged': [],
-                        'bacteria': ['orgB3'],
+    expected_results = {'one_model_exchanged': [],
+                        'one_model_bacteria': ['orgB3'],
                         'still_unprod': [],
                         'newly_prod': ['f'],
                         'enum_exchanged': {'1': {}, '2': {}, '3': {}},
@@ -686,8 +691,9 @@ def test_create_json_mincom_soup_instance_cli():
 
     assert dict_results['one_model']['newly_producible_target'] == ['f']
     assert set(dict_results['one_model']['chosen_bacteria']).issubset(bacts)
-    assert dict_results['exchanged'] == expected_results['exchanged']
-    assert set(dict_results['bacteria']).issubset(bacts)
+    assert dict_results['one_model_exchanged'] == \
+        expected_results['one_model_exchanged']
+    assert set(dict_results['one_model_bacteria']).issubset(bacts)
     assert dict_results['still_unprod'] == expected_results['still_unprod']
     assert dict_results['newly_prod'] == expected_results['newly_prod']
     assert bacts == set([y for x in list(dict_results['enum_bacteria'].values()) for y in x])
@@ -700,11 +706,11 @@ if __name__ == "__main__":
     print("** testing scope **")
     test_scopes()
     print("** testing mincom **")
-    test_mincom_soup_enumeration_optsol()
+    test_mincom_soup_enumeration_onesol()
     test_mincom_soup_enumeration()
-    test_mincom_soup_optsol_no_host()
-    test_mincom_soup_optsol()
+    test_mincom_soup_onesol_no_host()
+    test_mincom_soup_onesol()
     test_mincom_soup()
-    test_mincom_minexch_enumeration_optsol()
+    test_mincom_minexch_enumeration_onesol()
     print("** testing instance creation")
     test_instance()

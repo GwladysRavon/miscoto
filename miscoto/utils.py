@@ -117,8 +117,8 @@ def to_json(input_dictionary, output_json):
     if 'inter_exchanged' in input_dictionary:
         alter_dict(input_dictionary, 'inter_exchanged')
     
-    if 'exchanged' in input_dictionary:
-        alter_dict(input_dictionary, 'exchanged')
+    if 'one_model_exchanged' in input_dictionary:
+        alter_dict(input_dictionary, 'one_model_exchanged')
 
     if 'union_bacteria' in input_dictionary and 'inter_bacteria' in input_dictionary:
         input_dictionary['key_species'] = input_dictionary['union_bacteria']
