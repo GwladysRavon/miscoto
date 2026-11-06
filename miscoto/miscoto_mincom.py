@@ -226,16 +226,16 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
                                                                  encodings)
     print(encodings)
 
+
+    if not onesol and not union and not enumeration and not intersection:
+        logger.info(
+            "No choice of solution provided. Will compute one optimal " +
+            "solution by default"
+        )
+        onesol = True
     print_target = True
     results = {}
     if optim == 'cardinal':
-        if not onesol and not union and not enumeration and not intersection:
-            logger.info(
-                "No choice of solution provided. Will compute one optimal " +
-                "solution by default"
-            )
-            onesol = True
-
         logger.info('\nFinding optimal communities for target production...')
         optimum = ''
     # one solution
@@ -372,40 +372,116 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
     elif optim == 'subset':        
         logger.info('\nFinding subset minimal communities for target ' +
                     'production...')
-        logger.info('\n*** SUBSET MINIMAL SOLTUTIONS ***')
         grounded_instance = \
             query.get_grounded_communities_from_file(instances, [encoding])
-        all_models = query.get_communities_from_g_new(grounded_instance,
-                                                      optim='subset',
-                                                      n_sols=n_sols)
-        count = 1
 
-        results['subset_bacteria']  = {}
-        results['subset_exchanged'] = {}
-        results['subset_targetsproducers'] = {}
-        for model in all_models:
-            tmp = _dict_result_from_model(model, 'subset', print_target)
-            logger.info('\nSolution ' + str(count))
-            logger.info("\t" + str(len(tmp['subset_bacteria'])) +
-                        " bacterium(ia) in solution " + str(count))
-            for elem in tmp['subset_bacteria']:
-                logger.info("\t" + elem)
-            subset_exchanged_this_sol = tmp['subset_exchanged']
-            if len(subset_exchanged_this_sol) >= 1:
-                logger.info("\t" +
-                            str(sum(len(v) for v in
-                                    subset_exchanged_this_sol.values())) +
-                            " exchange(s) in solution " + str(count))
-                for fromto in subset_exchanged_this_sol:
-                    logger.info('\texchange(s) from ' + fromto[0] +
-                                ' to ' + fromto[1] + " = " +
-                                ','.join(subset_exchanged_this_sol[fromto]))
-            results['subset_exchanged'][count] = tmp['subset_exchanged']
-            results['subset_bacteria'][count] = tmp['subset_bacteria']
-            results['subset_targetsproducers'][count] = \
-                tmp['subset_targetsproducers']
-            count += 1
+        if union or intersection:
+            enumeration = True
+
+        if onesol:
+            logger.info('\n*** ONE SUBSET MINIMAL SOLTUTION ***')
+            one_model = query.get_communities_from_g_new(grounded_instance,
+                                                         optim='subset',
+                                                         n_sols=1)
+            one_model = list(one_model)[0]
+
+            results_one = _dict_result_from_model(one_model, 'one_model',
+                                                  print_target)
+            logger.info('Minimal set of bacteria of size ' +
+                        str(len(results_one['one_model_bacteria'])))
+            logger.info("\n".join(results_one['one_model_bacteria']))
+            exchanged = results_one['one_model_exchanged']
+            if len(exchanged) >= 1:
+                logger.info('Minimal set of exchanges of size => ' +
+                            str(sum(len(v) for v in exchanged.values())))
+                for fromto in exchanged:
+                    logger.info("\texchange(s) from " + fromto[0] + ' to ' +
+                                fromto[1] + " = " +
+                                ','.join(exchanged[fromto]))
+
+            results.update(results_one)
             print_target = False
+
+        if enumeration:
+            logger.info('\n*** ENUMERATION OF SUBSET MINIMAL SOLTUTIONS ***')
+
+            all_models = query.get_communities_from_g_new(grounded_instance,
+                                                          optim='subset',
+                                                          n_sols=n_sols)
+            count = 1
+
+            results['enum_bacteria']  = {}
+            results['enum_exchanged'] = {}
+            results['enum_targetsproducers'] = {}
+            for model in all_models:
+                tmp = _dict_result_from_model(model, 'enum', print_target)
+                logger.info('\nSolution ' + str(count))
+                logger.info("\t" + str(len(tmp['enum_bacteria'])) +
+                            " bacterium(ia) in solution " + str(count))
+                for elem in tmp['enum_bacteria']:
+                    logger.info("\t" + elem)
+                subset_exchanged_this_sol = tmp['enum_exchanged']
+                if len(subset_exchanged_this_sol) >= 1:
+                    logger.info("\t" +
+                                str(sum(len(v) for v in
+                                        subset_exchanged_this_sol.values())) +
+                                " exchange(s) in solution " + str(count))
+                    for fromto in subset_exchanged_this_sol:
+                        logger.info('\texchange(s) from ' + fromto[0] +
+                                    ' to ' + fromto[1] + " = " +
+                                    ','.join(subset_exchanged_this_sol[fromto]))
+                results['enum_exchanged'][count] = tmp['enum_exchanged']
+                results['enum_bacteria'][count] = tmp['enum_bacteria']
+                results['enum_targetsproducers'][count] = \
+                    tmp['enum_targetsproducers']
+                count += 1
+                print_target = False
+                results['newly_prod'] = tmp['newly_prod']
+                results['still_unprod'] = tmp['still_unprod']
+                results['producible'] = tmp['producible']
+
+        if union:
+            logger.info('\n*** UNION OF SUBSET MINIMAL SOLUTIONS ***')
+            bacts = results['enum_bacteria'].values()
+            results['union_bacteria'] = list(set.union(*map(set, bacts)))
+            results['union_targetsproducers'] = {}
+            producers = {}
+            for target in results['producible']:
+                producers[target] = []
+            targetsproducers = list(results['enum_targetsproducers'].values())
+            [producers[target].extend(dico[target]) for dico in
+             targetsproducers for target in dico.keys()]
+
+            for target in results['producible']:
+                results['union_targetsproducers'][target] = \
+                    list(set(producers[target]))
+
+            logger.info('Union of subsets of bacteria comprises ' +
+                        str(len(results['union_bacteria'])) +
+                        ' bacteria')
+            logger.info("\n".join(results['union_bacteria']))
+
+        if intersection:
+            logger.info('\n*** INTERSECTION OF SUBSET MINIMAL SOLUTIONS ***')
+            bacts = results['enum_bacteria'].values()
+            results['inter_bacteria'] = list(set.intersection(*map(set,
+                                                                   bacts)))
+            results['inter_targetsproducers'] = {}
+            producers = {}
+            for target in results['producible']:
+                producers[target] = []
+            targetsproducers = list(results['enum_targetsproducers'].values())
+            [producers[target].extend(dico[target]) for dico in
+             targetsproducers for target in dico.keys()]
+
+            for target in results['producible']:
+                if set(results['inter_bacteria']).issubset(producers[target]):
+                    results['inter_targetsproducers'][target] = \
+                        list(set(producers[target]))
+
+            logger.info('Intersection of subsets of bacteria comprises '
+                        + str(len(results['inter_bacteria'])) + ' bacteria')
+            logger.info("\n".join(results['inter_bacteria']))
 
     if delete_lp_instance == True:
         os.unlink(lp_instance_file)
@@ -431,7 +507,6 @@ def _dict_result_from_model(model, mode, print_target):
     Returns
         results (dict): Results
     """
-    assert mode in ['one_model', 'union', 'inter', 'enum', 'subset']
     still_unprod = []
     bacteria = []
     newly_prod = []

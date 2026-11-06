@@ -196,13 +196,13 @@ def test_mincom_soup_subsetmin():
                          bacteria_dir='../toy/symbionts/',
                          seeds_file='../toy/seeds.xml',
                          targets_file='../toy/targets_A.xml', option='soup',
-                         optim='subset')
+                         optim='subset', enumeration=True)
 
     assert sorted(subsetmin_bacteria.values()) == \
-        sorted(results['subset_bacteria'].values())
+        sorted(results['enum_bacteria'].values())
     assert sorted(subsetmin_bacteria.keys()) == \
-        sorted(results['subset_bacteria'].keys())
-    assert results['subset_targetsproducers'] == subsetmin_producer
+        sorted(results['enum_bacteria'].keys())
+    assert results['enum_targetsproducers'] == subsetmin_producer
 
 
 # def test_mincom_soup_subsetmin_optsol():
