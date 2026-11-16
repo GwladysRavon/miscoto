@@ -242,7 +242,7 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
     # one solution
         if onesol:
             logger.info('\n*** ONE MINIMAL SOLUTION ***')
-            one_model = query.get_communities_from_g_new(grounded_instance)
+            one_model = query.get_communities_from_g(grounded_instance)
             score = one_model[1]
             optimum = ','.join(map(str, score))
             one_model = one_model[0]
@@ -265,7 +265,7 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
         if union:
             logger.info('\n*** UNION OF MINIMAL SOLUTIONS ***')
             try:
-                union_m = query.get_communities_from_g_new(grounded_instance,
+                union_m = query.get_communities_from_g(grounded_instance,
                                                            mode='union',
                                                            optimum=optimum)
             except IndexError:
@@ -300,7 +300,7 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
         if intersection:
             logger.info('\n*** INTERSECTION OF MINIMAL SOLUTIONS ***')
             intersection_m = \
-                query.get_communities_from_g_new(grounded_instance,
+                query.get_communities_from_g(grounded_instance,
                                                  mode='intersection',
                                                  optimum=optimum)
             intersection_score = intersection_m[1]
@@ -327,7 +327,7 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
     # enumeration of all solutions
         if enumeration:
             logger.info('\n*** ENUMERATION OF MINIMAL SOLUTIONS ***')
-            all_models = query.get_communities_from_g_new(grounded_instance,
+            all_models = query.get_communities_from_g(grounded_instance,
                                                           mode='enumeration',
                                                           optimum=optimum,
                                                           n_sols=n_sols)
@@ -361,15 +361,12 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
         logger.info('\nFinding subset minimal communities for target ' +
                     'production...')
         if option == 'soup':
-            grounded_instance = \
-                query.get_grounded_communities_from_file(instances, [encoding])
-
             if union or intersection:
                 enumeration = True
 
             if onesol:
                 logger.info('\n*** ONE SUBSET MINIMAL SOLTUTION ***')
-                one_model = query.get_communities_from_g_new(grounded_instance,
+                one_model = query.get_communities_from_g(grounded_instance,
                                                              optim='subset',
                                                              n_sols=1)
                 one_model = list(one_model)[0]
@@ -383,11 +380,13 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
                 print_target = False
 
             if enumeration:
-                logger.info('\n*** ENUMERATION OF SUBSET MINIMAL SOLTUTIONS ***')
+                logger.info('\n*** ENUMERATION OF SUBSET MINIMAL SOLTUTIONS' +
+                            ' ***')
 
-                all_models = query.get_communities_from_g_new(grounded_instance,
-                                                              optim='subset',
-                                                              n_sols=n_sols)
+                all_models = \
+                    query.get_communities_from_g(grounded_instance,
+                                                     optim='subset',
+                                                     n_sols=n_sols)
                 count = 1
 
                 results['enum_bacteria']  = {}
@@ -418,7 +417,8 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
                 producers = {}
                 for target in results['producible']:
                     producers[target] = []
-                targetsproducers = list(results['enum_targetsproducers'].values())
+                targetsproducers = \
+                    list(results['enum_targetsproducers'].values())
                 [producers[target].extend(dico[target]) for dico in
                  targetsproducers for target in dico.keys()]
 
@@ -432,7 +432,8 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
                 logger.info("\n".join(results['union_bacteria']))
 
             if intersection:
-                logger.info('\n*** INTERSECTION OF SUBSET MINIMAL SOLUTIONS ***')
+                logger.info('\n*** INTERSECTION OF SUBSET MINIMAL SOLUTIONS' +
+                            ' ***')
                 bacts = results['enum_bacteria'].values()
                 results['inter_bacteria'] = list(set.intersection(*map(set,
                                                                        bacts)))
@@ -440,17 +441,20 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
                 producers = {}
                 for target in results['producible']:
                     producers[target] = []
-                targetsproducers = list(results['enum_targetsproducers'].values())
+                targetsproducers = \
+                    list(results['enum_targetsproducers'].values())
                 [producers[target].extend(dico[target]) for dico in
                  targetsproducers for target in dico.keys()]
 
                 for target in results['producible']:
-                    if set(results['inter_bacteria']).issubset(producers[target]):
+                    if set(results['inter_bacteria']).issubset(
+                            producers[target]):
                         results['inter_targetsproducers'][target] = \
                             list(set(producers[target]))
 
                 logger.info('Intersection of subsets of bacteria comprises '
-                            + str(len(results['inter_bacteria'])) + ' bacteria')
+                            + str(len(results['inter_bacteria'])) +
+                            ' bacteria')
                 logger.info("\n".join(results['inter_bacteria']))
 
         elif option == 'minexch':

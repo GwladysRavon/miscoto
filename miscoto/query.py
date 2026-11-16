@@ -61,44 +61,6 @@ def _get_clingo_options_str(optim='cardinal', mode='onesol', optimum=''):
     return options
 
 
-def get_communities_from_g_new(grounding, optim='cardinal', mode='onesol',
-                               optimum='', n_sols=100):
-    """Get optimal community, from grounding.
-
-    Args:
-        grounding (bytes): Grounded model
-        optim (str, optional). Defaults to 'cardinal'. Optimization method
-        mode(str, optional). Defaults to 'onesol'. Type of solutions to compute
-        optimum (str, optional): Defaults to empty string. Optimal score
-        n_sols (int, optional): Defaults to 100.
-            Maximum number of solutions to compute
-
-    Returns:
-        model (TermSet): Solution
-    """
-    assert optim in ['cardinal', 'subset'], "Optim must cardinal or subset."
-    assert mode in ['onesol', 'union', 'intersection', 'enumeration'], \
-        "Wrong mode argument (onesol, union, intersection or enumeration)."
-
-    clingo_options = _get_clingo_options_str(optim, mode, optimum)
-    tmp = clyngor.solve_from_grounded(grounding, options=clingo_options,
-                                      nb_model=n_sols,
-                                      use_clingo_module=False)
-
-    if optim == 'cardinal' and mode != 'enumeration':
-        models = tmp.discard_quotes.by_arity.with_optimization
-        model = list(models)[-1]
-
-    elif optim == 'cardinal' and mode == 'enumeration':
-        models = tmp.discard_quotes.by_arity
-        model = clyngor.opt_models_from_clyngor_answers(models)
-
-    else:
-        model = tmp.discard_quotes.by_arity
-
-    return model
-
-
 def get_scopes(instances, encoding):
     """Get metabolic scope of a microbiota
     
@@ -138,21 +100,43 @@ def get_grounded_communities_from_file(instances, encoding):
 
     return grounding
 
-def get_communities_from_g(grounding):
-    """Get optimal community, from grounding
-    
+
+def get_communities_from_g(grounding, optim='cardinal', mode='onesol',
+                               optimum='', n_sols=100):
+    """Get optimal community, from grounding.
+
     Args:
-        grounding (bytes): grounded model
-    
+        grounding (bytes): Grounded model
+        optim (str, optional). Defaults to 'cardinal'. Optimization method
+        mode(str, optional). Defaults to 'onesol'. Type of solutions to compute
+        optimum (str, optional): Defaults to empty string. Optimal score
+        n_sols (int, optional): Defaults to 100.
+            Maximum number of solutions to compute
+
     Returns:
-        TermSet: solution
+        model (TermSet): Solution
     """
-    options = '--configuration jumpy --opt-strategy=usc,oll'
-    best_model = None
-    models = clyngor.solve_from_grounded(grounding, options=options, use_clingo_module=False)
-    for model in models.discard_quotes.by_arity.with_optimization:
-        best_model = model
-    return best_model
+    assert optim in ['cardinal', 'subset'], "Optim must cardinal or subset."
+    assert mode in ['onesol', 'union', 'intersection', 'enumeration'], \
+        "Wrong mode argument (onesol, union, intersection or enumeration)."
+
+    clingo_options = _get_clingo_options_str(optim, mode, optimum)
+    tmp = clyngor.solve_from_grounded(grounding, options=clingo_options,
+                                      nb_model=n_sols,
+                                      use_clingo_module=False)
+
+    if optim == 'cardinal' and mode != 'enumeration':
+        models = tmp.discard_quotes.by_arity.with_optimization
+        model = list(models)[-1]
+
+    elif optim == 'cardinal' and mode == 'enumeration':
+        models = tmp.discard_quotes.by_arity
+        model = clyngor.opt_models_from_clyngor_answers(models)
+
+    else:
+        model = tmp.discard_quotes.by_arity
+
+    return model
 
 
 def get_communities(lp_instance, encoding):
@@ -174,38 +158,6 @@ def get_communities(lp_instance, encoding):
 
     return best_model
 
-def get_intersection_communities_from_g(grounding, optimum):
-    """Get intersection of solutions, from grounding
-    
-    Args:
-        grounding (bytes): grounded model
-        optimum (str): optimal score
-    
-    Returns:
-        TermSet: intersection
-    """
-    options = '--configuration jumpy --opt-strategy=usc,5 --enum-mode cautious --opt-mode=optN,' +str(optimum)
-    models = clyngor.solve_from_grounded(grounding, options=options, use_clingo_module=False)
-    for model in models.discard_quotes.by_arity.with_optimization:
-        best_model = model
-
-    return best_model
-
-def get_intersection_communities_from_g_noopti(grounding):
-    """Get intersection of solutions, from grounding, without optimal score
-    
-    Args:
-        grounding (bytes): grounded model
-    
-    Returns:
-        TermSet: intersection
-    """
-    options = '--configuration jumpy --opt-strategy=usc,5 --enum-mode cautious --opt-mode=optN'
-    models = clyngor.solve_from_grounded(grounding, options=options, use_clingo_module=False)
-    for model in models.discard_quotes.by_arity.with_optimization:
-        best_model = model
-
-    return best_model
 
 def get_intersection_communities_opti(lp_instance, optimum, encoding):
     """Get intersection of solutions, from TermSet
@@ -247,38 +199,6 @@ def get_intersection_communities(lp_instance, encoding):
 
     return best_model
 
-def get_all_communities_from_g(grounding, optimum, nmodels=0):
-    """Get all optimal communities, from grounding
-    
-    Args:
-        grounding (bytes): grounded model
-        optimum (str): optimal score
-        nmodels (int, optional): Defaults to 0. number of models to compute, 0 = all
-    
-    Returns:
-        list: list of Termsets
-    """
-    options = '--configuration handy --opt-strategy=usc,5 --opt-mode=optN,' +str(optimum)
-    models = clyngor.solve_from_grounded(grounding, options=options, nb_model=nmodels, use_clingo_module=False).by_arity.discard_quotes
-    opt_models = clyngor.opt_models_from_clyngor_answers(models)
-
-    return opt_models
-
-def get_all_communities_from_g_noopti(grounding, nmodels=0):
-    """Get all optimal communities, from grounding, without optimal score
-    
-    Args:
-        grounding (bytes): grounded model
-        nmodels (int, optional): Defaults to 0. number of models, 0 = all
-
-    Returns:
-        list: list of TermSets
-    """
-    options = '--configuration handy --opt-strategy=usc,5 --opt-mode=optN'
-    models = clyngor.solve_from_grounded(grounding, options=options, nb_model=nmodels, use_clingo_module=False).by_arity.discard_quotes
-    opt_models = clyngor.opt_models_from_clyngor_answers(models)
-
-    return opt_models
 
 def get_subset_minimal_from_g(grounding, nmodels=0):
     """Get subset minimal communities from grounding.
@@ -332,40 +252,40 @@ def get_all_communities(lp_instance, encoding, nmodels=0):
 
     return opt_models
 
-def get_union_communities_from_g(grounding, optimum):
-    """Get union of all community solutions
+# def get_union_communities_from_g(grounding, optimum):
+#     """Get union of all community solutions
     
-    Args:
-        grounding (bytes): grounded model
-        optimum (str): optimal score
+#     Args:
+#         grounding (bytes): grounded model
+#         optimum (str): optimal score
     
-    Returns:
-        TermSet: union
-    """
-    options = '--configuration jumpy --opt-strategy=usc,5 --enum-mode=brave --opt-mode=optN,' + str(optimum)
-    models = clyngor.solve_from_grounded(grounding, options=options, use_clingo_module=False)
-    best_model = None
-    for model in models.by_arity.discard_quotes.with_optimization:
-        best_model = model
+#     Returns:
+#         TermSet: union
+#     """
+#     options = '--configuration jumpy --opt-strategy=usc,5 --enum-mode=brave --opt-mode=optN,' + str(optimum)
+#     models = clyngor.solve_from_grounded(grounding, options=options, use_clingo_module=False)
+#     best_model = None
+#     for model in models.by_arity.discard_quotes.with_optimization:
+#         best_model = model
 
-    return best_model
+#     return best_model
 
-def get_union_communities_from_g_noopti(grounding):
-    """Get union of all community solutions, from grounding, without optimal score
+# def get_union_communities_from_g_noopti(grounding):
+#     """Get union of all community solutions, from grounding, without optimal score
     
-    Args:
-        grounding (bytes): grounded instance
+#     Args:
+#         grounding (bytes): grounded instance
     
-    Returns:
-        TermSet: union
-    """
-    options = '--configuration jumpy --opt-strategy=usc,5 --enum-mode brave --opt-mode=optN'
-    models = clyngor.solve_from_grounded(grounding, options=options, use_clingo_module=False)
-    best_model = None
-    for model in models.by_arity.discard_quotes.with_optimization:
-        best_model = model
+#     Returns:
+#         TermSet: union
+#     """
+#     options = '--configuration jumpy --opt-strategy=usc,5 --enum-mode brave --opt-mode=optN'
+#     models = clyngor.solve_from_grounded(grounding, options=options, use_clingo_module=False)
+#     best_model = None
+#     for model in models.by_arity.discard_quotes.with_optimization:
+#         best_model = model
 
-    return best_model
+#     return best_model
 
 def get_union_communities_optimum(lp_instance, optimum, encoding):
     """Get union of community solutions, from TermSet
