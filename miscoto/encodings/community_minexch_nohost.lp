@@ -20,7 +20,7 @@
     {exchanged(N,C2,O1,O2) : species(M1,N,C1,O1), species(_,N,C2,O2), escope(M1,N,C1,O1), organism(O1), organism(O2), O1!=O2}.
 
 % selected symbionts
-    {chosen_bacteria(B) : bacteria(B)}.
+    %{chosen_bacteria(B) : bacteria(B)}.
     % chosen_bacteria(B) :- bacteria(B), exchanged(N,B,_).
 
 % producible with exchanges, not independantly

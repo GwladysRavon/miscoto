@@ -12,9 +12,11 @@
 % You should have received a copy of the GNU Lesser General Public License
 % along with this program. If not, see <http://www.gnu.org/licenses/>
 
-% Add minimze option
+% Select symbionts and add minimze options
 % Ensure the minimality of the set of bacteria, unproducible targets and exchanged
 
+
+{chosen_bacteria(B) : bacteria(B)}.
 #minimize { 1@3,M : unproducible_target(M) ; 0@3 }.
 #minimize { 1@2,B : chosen_bacteria(B) ; 0@2 }.
 #minimize { 1@1,N,C,O1,O : exchanged(N,C,O1,O) ; 0@1 }.
