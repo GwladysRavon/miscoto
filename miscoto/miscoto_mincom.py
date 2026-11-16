@@ -256,17 +256,14 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
             if len(exchanged) >= 1:
                 logger.info('Minimal set of exchanges of size => ' +
                             str(sum(len(v) for v in exchanged.values())))
-                for fromto in exchanged:
-                    logger.info("\texchange(s) from " + fromto[0] + ' to ' +
-                                fromto[1] + " = " +
-                                ','.join(exchanged[fromto]))
+                _logger_exchanges(exchanged)
 
             results.update(results_one)
             print_target = False
 
     # union of solutions
         if union:
-            logger.info('\n*** UNION OF MINIMAL SOLUTION ***')
+            logger.info('\n*** UNION OF MINIMAL SOLUTIONS ***')
             try:
                 union_m = query.get_communities_from_g_new(grounded_instance,
                                                            mode='union',
@@ -294,17 +291,14 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
             if len(union_exchanged) >= 1:
                 logger.info('\nExchanges in union => ' +
                             str(sum(len(v) for v in union_exchanged.values())))
-                for fromto in union_exchanged:
-                    logger.info('\texchange(s) from ' + fromto[0] + ' to ' +
-                                fromto[1] + " = " +
-                                ','.join(union_exchanged[fromto]))
+                _logger_exchanges(union_exchanged)
 
             results.update(results_union)
             print_target = False
 
     # intersection of solutions
         if intersection:
-            logger.info('\n*** INTERSECTION OF MINIMAL SOLUTION ***')
+            logger.info('\n*** INTERSECTION OF MINIMAL SOLUTIONS ***')
             intersection_m = \
                 query.get_communities_from_g_new(grounded_instance,
                                                  mode='intersection',
@@ -325,17 +319,14 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
             if len(inter_exchanged) >= 1:
                 logger.info('\nExchanges in intersection => ' +
                             str(sum(len(v) for v in inter_exchanged.values())))
-                for fromto in inter_exchanged:
-                    logger.info('\texchange(s) from ' + fromto[0] + ' to ' +
-                                fromto[1] + " = " +
-                                ','.join(inter_exchanged[fromto]))
+                _logger_exchanges(inter_exchanged)
 
             results.update(results_inter)
             print_target = False
 
     # enumeration of all solutions
         if enumeration:
-            logger.info('\n*** ENUMERATION OF MINIMAL SOLUTION ***')
+            logger.info('\n*** ENUMERATION OF MINIMAL SOLUTIONS ***')
             all_models = query.get_communities_from_g_new(grounded_instance,
                                                           mode='enumeration',
                                                           optimum=optimum,
@@ -354,14 +345,10 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
                     logger.info("\t" + elem)
                 enum_exchanged_this_sol = tmp['enum_exchanged']
                 if len(enum_exchanged_this_sol) >= 1:
-                    logger.info("\t" +
-                                str(sum(len(v) for v in
-                                        enum_exchanged_this_sol.values())) +
+                    logger.info("\t" + str(sum(len(v) for v in
+                                enum_exchanged_this_sol.values())) +
                                 " exchange(s) in solution " + str(count))
-                    for fromto in enum_exchanged_this_sol:
-                        logger.info('\texchange(s) from ' + fromto[0] +
-                                    ' to ' + fromto[1] + " = " +
-                                    ','.join(enum_exchanged_this_sol[fromto]))
+                    _logger_exchanges(enum_exchanged_this_sol)
                 results['enum_exchanged'][count] = tmp['enum_exchanged']
                 results['enum_bacteria'][count] = tmp['enum_bacteria']
                 results['enum_targetsproducers'][count] = \
@@ -524,14 +511,10 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
                     results['producible'] = tmp['producible']
                     enum_exchanged_this_sol = tmp['enum_exchanged']
                     if len(enum_exchanged_this_sol) >= 1:
-                        logger.info("\t" +
-                                    str(sum(len(v) for v in
-                                            enum_exchanged_this_sol.values())) +
+                        logger.info("\t" + str(sum(len(v) for v in
+                                    enum_exchanged_this_sol.values())) +
                                     " exchange(s) in solution " + str(count))
-                        for fromto in enum_exchanged_this_sol:
-                            logger.info('\texchange(s) from ' + fromto[0] +
-                                        ' to ' + fromto[1] + " = " +
-                                        ','.join(enum_exchanged_this_sol[fromto]))
+                        _logger_exchanges(enum_exchanged_this_sol)
                     results['enum_exchanged'][count] = tmp['enum_exchanged']
                     count += 1
                     print_target = False
@@ -558,7 +541,7 @@ def _dict_result_from_model(model, mode, print_target):
 
     Args:
         model (TermSet): Solution from clingo
-        mode(str): Type of solutions computed
+        mode (str): Type of solutions computed
         print_target (bool): Whether print target info or not
 
     Returns
@@ -623,7 +606,7 @@ def _dict_result_from_symbols(symbols, mode, print_target):
 
     Args:
         symbols (SymbolSequence): Solution from clingo
-        mode(str): Type of solutions computed
+        mode (str): Type of solutions computed
         print_target (bool): Whether print target info or not
 
     Returns
@@ -674,3 +657,14 @@ def _dict_result_from_symbols(symbols, mode, print_target):
     results['producible'] = prod_targets
 
     return results
+
+
+def _logger_exchanges(dict_exchanged):
+    """Add logger informationn regarding exchanges.
+
+    Args:
+        dict_exchanged (dict): Dict of exchanges
+    """
+    for fromto in dict_exchanged:
+        logger.info(f'\texchange(s) from {fromto[0]} to {fromto[1]} = ' +
+                    f"{','.join(dict_exchanged[fromto])}")
