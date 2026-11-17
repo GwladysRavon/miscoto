@@ -219,14 +219,6 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
         instances.append(lp_instance_seeds)
 
     encodings = [encoding]
-    # add mininize asp file if needed
-    if optim == 'cardinal':
-        encodings.append(encoding_minimize)
-
-    grounded_instance = query.get_grounded_communities_from_file(instances,
-                                                                 encodings)
-    print(encodings)
-
 
     if not onesol and not union and not enumeration and not intersection:
         logger.info(
@@ -238,6 +230,10 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
     results = {}
     if optim == 'cardinal':
         logger.info('\nFinding optimal communities for target production...')
+
+        encodings.append(encoding_minimize)
+        grounded_instance = query.get_grounded_communities_from_file(instances,
+                                                                     encodings)
         optimum = ''
     # one solution
         if onesol:
@@ -266,8 +262,8 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
             logger.info('\n*** UNION OF MINIMAL SOLUTIONS ***')
             try:
                 union_m = query.get_communities_from_g(grounded_instance,
-                                                           mode='union',
-                                                           optimum=optimum)
+                                                       mode='union',
+                                                       optimum=optimum)
             except IndexError:
                 logger.error(
                 "No stable model was found. Possible troubleshooting: no " + \
@@ -301,8 +297,8 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
             logger.info('\n*** INTERSECTION OF MINIMAL SOLUTIONS ***')
             intersection_m = \
                 query.get_communities_from_g(grounded_instance,
-                                                 mode='intersection',
-                                                 optimum=optimum)
+                                             mode='intersection',
+                                             optimum=optimum)
             intersection_score = intersection_m[1]
             optimum_inter = ','.join(map(str, intersection_score))
             intersection_m = intersection_m[0]
@@ -328,9 +324,9 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
         if enumeration:
             logger.info('\n*** ENUMERATION OF MINIMAL SOLUTIONS ***')
             all_models = query.get_communities_from_g(grounded_instance,
-                                                          mode='enumeration',
-                                                          optimum=optimum,
-                                                          n_sols=n_sols)
+                                                      mode='enumeration',
+                                                      optimum=optimum,
+                                                      n_sols=n_sols)
             count = 1
 
             results['enum_bacteria']  = {}
@@ -361,14 +357,17 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
         logger.info('\nFinding subset minimal communities for target ' +
                     'production...')
         if option == 'soup':
+            grounded_instance = \
+                query.get_grounded_communities_from_file(instances, encodings)
+
             if union or intersection:
                 enumeration = True
 
             if onesol:
                 logger.info('\n*** ONE SUBSET MINIMAL SOLTUTION ***')
                 one_model = query.get_communities_from_g(grounded_instance,
-                                                             optim='subset',
-                                                             n_sols=1)
+                                                         optim='subset',
+                                                         n_sols=1)
                 one_model = list(one_model)[0]
 
                 results_one = _dict_result_from_model(one_model, 'one_model',
@@ -385,8 +384,8 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
 
                 all_models = \
                     query.get_communities_from_g(grounded_instance,
-                                                     optim='subset',
-                                                     n_sols=n_sols)
+                                                 optim='subset',
+                                                 n_sols=n_sols)
                 count = 1
 
                 results['enum_bacteria']  = {}
@@ -468,13 +467,13 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
                 ctrl_bact.load(file)
             ctrl_bact.ground([("base",[])])
 
-
-            exch_asp_files = instances.copy()
-            exch_asp_files.extend([encoding, commons.ASP_SRC_SUBSET_MIN_EXCH])
-            exch_asp_files.append(commons.ASP_SRC_SUBSET_EXTERNAL)
             clingo_options = query._get_clingo_options_str('subset').split(' ')
             clingo_options.append('--warn=none')
             clingo_options.append('-n 1')
+
+            exch_asp_files = instances.copy()
+            exch_asp_files.extend([encoding, commons.ASP_SRC_SUBSET_MIN_EXCH])
+            exch_asp_files.append(commons.ASP_SRC_SUBSET_EXTERNAL)            
             ctrl_exch = clingo.Control(clingo_options)
             for file in exch_asp_files:
                 ctrl_exch.load(file)
@@ -526,7 +525,7 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
                         if bact.name == 'chosen_bacteria':
                             ctrl_exch.assign_external(bact, False)
 
-
+    print(encodings)
     if delete_lp_instance == True:
         os.unlink(lp_instance_file)
 
