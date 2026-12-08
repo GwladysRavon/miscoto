@@ -13,4 +13,3 @@
 % along with this program. If not, see <http://www.gnu.org/licenses/>
 
 #external chosen_bacteria(B): bacteria(B).
-%chosen_bacteria("bact3"). chosen_bacteria("bact6"). chosen_bacteria("bact1").
