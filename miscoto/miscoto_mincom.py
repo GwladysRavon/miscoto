@@ -252,7 +252,7 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
             if len(exchanged) >= 1:
                 logger.info('Minimal set of exchanges of size => ' +
                             str(sum(len(v) for v in exchanged.values())))
-                _logger_exchanges(exchanged)
+                _ = _logger_exchanges(exchanged)
 
             results.update(results_one)
             print_target = False
@@ -287,7 +287,7 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
             if len(union_exchanged) >= 1:
                 logger.info('\nExchanges in union => ' +
                             str(sum(len(v) for v in union_exchanged.values())))
-                _logger_exchanges(union_exchanged)
+                _ = _logger_exchanges(union_exchanged)
 
             results.update(results_union)
             print_target = False
@@ -315,7 +315,7 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
             if len(inter_exchanged) >= 1:
                 logger.info('\nExchanges in intersection => ' +
                             str(sum(len(v) for v in inter_exchanged.values())))
-                _logger_exchanges(inter_exchanged)
+                _ = _logger_exchanges(inter_exchanged)
 
             results.update(results_inter)
             print_target = False
@@ -344,7 +344,7 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
                     logger.info("\t" + str(sum(len(v) for v in
                                 enum_exchanged_this_sol.values())) +
                                 " exchange(s) in solution " + str(count))
-                    _logger_exchanges(enum_exchanged_this_sol)
+                    _ = _logger_exchanges(enum_exchanged_this_sol)
                 results['enum_exchanged'][count] = tmp['enum_exchanged']
                 results['enum_bacteria'][count] = tmp['enum_bacteria']
                 results['enum_targetsproducers'][count] = \
@@ -379,7 +379,7 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
                 print_target = False
 
             if enumeration:
-                logger.info('\n*** ENUMERATION OF SUBSET MINIMAL SOLTUTIONS' +
+                logger.info('\n*** ENUMERATION OF SUBSET MINIMAL SOLUTIONS' +
                             ' ***')
 
                 all_models = \
@@ -483,7 +483,9 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
             results['enum_bacteria']  = {}
             results['enum_exchanged'] = {}
             results['enum_targetsproducers'] = {}
+            dict_exch = {}
 
+            logger.info('\n*** ENUMERATION OF SUBSET MINIMAL SOLUTIONS ***')
             with ctrl_bact.solve(yield_=True) as h_bacts:
                 for model_bacts in h_bacts:
 
@@ -517,13 +519,72 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
                         logger.info("\t" + str(sum(len(v) for v in
                                     enum_exchanged_this_sol.values())) +
                                     " exchange(s) in solution " + str(count))
-                        _logger_exchanges(enum_exchanged_this_sol)
+                        tmp_list = _logger_exchanges(enum_exchanged_this_sol)
                     results['enum_exchanged'][count] = tmp['enum_exchanged']
+                    dict_exch[count] = tmp_list
                     count += 1
                     print_target = False
                     for bact in bacts_set:
                         if bact.name == 'chosen_bacteria':
                             ctrl_exch.assign_external(bact, False)
+            if union:
+                logger.info('\n*** UNION OF SUBSET MINIMAL SOLUTIONS ***')
+                bacts = results['enum_bacteria'].values()
+                results['union_bacteria'] = list(set.union(*map(set, bacts)))
+                results['union_targetsproducers'] = {}
+                producers = {}
+                # for target in results['producible']:
+                #     producers[target] = []
+                # targetsproducers = \
+                #     list(results['enum_targetsproducers'].values())
+                # [producers[target].extend(dico[target]) for dico in
+                #  targetsproducers for target in dico.keys()]
+
+                # for target in results['producible']:
+                #     results['union_targetsproducers'][target] = \
+                #         list(set(producers[target]))
+
+                logger.info('Union of subsets of bacteria comprises ' +
+                            str(len(results['union_bacteria'])) +
+                            ' bacteria')
+                logger.info("\n".join(results['union_bacteria']))
+                union_exch = list(set.union(*map(set, dict_exch.values())))
+                nb_exch = sum([len(exch.split(',')) for exch in union_exch])
+                if len(union_exch) >= 1:
+                    logger.info(f'\nExchanges in union => {nb_exch}')
+                    logger.info('\n'.join(union_exch))
+
+            if intersection:
+                logger.info('\n*** INTERSECTION OF SUBSET MINIMAL SOLUTIONS' +
+                            ' ***')
+                bacts = results['enum_bacteria'].values()
+                results['inter_bacteria'] = list(set.intersection(*map(set,
+                                                                       bacts)))
+                results['inter_targetsproducers'] = {}
+                producers = {}
+                # for target in results['producible']:
+                #     producers[target] = []
+                # targetsproducers = \
+                #     list(results['enum_targetsproducers'].values())
+                # [producers[target].extend(dico[target]) for dico in
+                #  targetsproducers for target in dico.keys()]
+
+                # for target in results['producible']:
+                #     if set(results['inter_bacteria']).issubset(
+                #             producers[target]):
+                #         results['inter_targetsproducers'][target] = \
+                #             list(set(producers[target]))
+
+                logger.info('Intersection of subsets of bacteria comprises '
+                            + str(len(results['inter_bacteria'])) +
+                            ' bacteria')
+                logger.info("\n".join(results['inter_bacteria']))
+                inter_exch = list(set.intersection(*map(set,
+                                                        dict_exch.values())))
+                nb_exch = sum([len(exch.split(',')) for exch in inter_exch])
+                if len(inter_exch) >= 1:
+                    logger.info(f'\nExchanges in intersection => {nb_exch}')
+                    logger.info('\n'.join(inter_exch))
 
     print(encodings)
     if delete_lp_instance == True:
@@ -667,7 +728,14 @@ def _logger_exchanges(dict_exchanged):
 
     Args:
         dict_exchanged (dict): Dict of exchanges
+
+    Returns
+        list_exch (list): list of the exchanges (needed for subset)
     """
+    list_exch = []
     for fromto in dict_exchanged:
-        logger.info(f'\texchange(s) from {fromto[0]} to {fromto[1]} = ' +
-                    f"{','.join(dict_exchanged[fromto])}")
+        crt_str = f'\texchange(s) from {fromto[0]} to {fromto[1]} = ' + \
+                    f"{','.join(dict_exchanged[fromto])}"
+        logger.info(crt_str)
+        list_exch.append(crt_str)
+    return list_exch
