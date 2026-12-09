@@ -287,7 +287,7 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
             if len(union_exchanged) >= 1:
                 logger.info('\nExchanges in union => ' +
                             str(sum(len(v) for v in union_exchanged.values())))
-                _ = _logger_exchanges(union_exchanged)
+                _logger_exchanges(union_exchanged)
 
             results.update(results_union)
             print_target = False
@@ -315,7 +315,7 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
             if len(inter_exchanged) >= 1:
                 logger.info('\nExchanges in intersection => ' +
                             str(sum(len(v) for v in inter_exchanged.values())))
-                _ = _logger_exchanges(inter_exchanged)
+                _logger_exchanges(inter_exchanged)
 
             results.update(results_inter)
             print_target = False
@@ -351,6 +351,9 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
                     tmp['enum_targetsproducers']
                 count += 1
                 print_target = False
+            results['newly_prod'] = tmp['newly_prod']
+            results['still_unprod'] = tmp['still_unprod']
+            results['producible'] = tmp['producible']
 
 # subset minimal solutions
     elif optim == 'subset':
@@ -453,8 +456,8 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
                  targetsproducers for target in dico.keys()]
 
                 for target in results['producible']:
-                    if set(results['inter_bacteria']).issubset(
-                            producers[target]):
+                    if set(producers[target]).issubset(
+                            results['inter_bacteria']):
                         results['inter_targetsproducers'][target] = \
                             list(set(producers[target]))
 
@@ -589,16 +592,16 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
                 results['union_bacteria'] = list(set.union(*map(set, bacts)))
                 results['union_targetsproducers'] = {}
                 producers = {}
-                # for target in results['producible']:
-                #     producers[target] = []
-                # targetsproducers = \
-                #     list(results['enum_targetsproducers'].values())
-                # [producers[target].extend(dico[target]) for dico in
-                #  targetsproducers for target in dico.keys()]
+                for target in results['newly_prod']:
+                    producers[target] = []
+                targetsproducers = \
+                    list(results['enum_targetsproducers'].values())
+                [producers[target].extend(dico[target]) for dico in
+                  targetsproducers for target in dico.keys()]
 
-                # for target in results['producible']:
-                #     results['union_targetsproducers'][target] = \
-                #         list(set(producers[target]))
+                for target in results['newly_prod']:
+                    results['union_targetsproducers'][target] = \
+                        list(set(producers[target]))
 
                 logger.info('Union of subsets of bacteria comprises ' +
                             str(len(results['union_bacteria'])) +
@@ -618,18 +621,18 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
                                                                        bacts)))
                 results['inter_targetsproducers'] = {}
                 producers = {}
-                # for target in results['producible']:
-                #     producers[target] = []
-                # targetsproducers = \
-                #     list(results['enum_targetsproducers'].values())
-                # [producers[target].extend(dico[target]) for dico in
-                #  targetsproducers for target in dico.keys()]
+                for target in results['newly_prod']:
+                    producers[target] = []
+                targetsproducers = \
+                    list(results['enum_targetsproducers'].values())
+                [producers[target].extend(dico[target]) for dico in
+                  targetsproducers for target in dico.keys()]
 
-                # for target in results['producible']:
-                #     if set(results['inter_bacteria']).issubset(
-                #             producers[target]):
-                #         results['inter_targetsproducers'][target] = \
-                #             list(set(producers[target]))
+                for target in results['newly_prod']:
+                    if set(producers[target]).issubset(
+                            results['inter_bacteria']):
+                        results['inter_targetsproducers'][target] = \
+                            list(set(producers[target]))
 
                 logger.info('Intersection of subsets of bacteria comprises '
                             + str(len(results['inter_bacteria'])) +
