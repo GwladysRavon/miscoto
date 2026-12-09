@@ -252,7 +252,7 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
             if len(exchanged) >= 1:
                 logger.info('Minimal set of exchanges of size => ' +
                             str(sum(len(v) for v in exchanged.values())))
-                _ = _logger_exchanges(exchanged)
+                _logger_exchanges(exchanged)
 
             results.update(results_one)
             print_target = False
@@ -344,7 +344,7 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
                     logger.info("\t" + str(sum(len(v) for v in
                                 enum_exchanged_this_sol.values())) +
                                 " exchange(s) in solution " + str(count))
-                    _ = _logger_exchanges(enum_exchanged_this_sol)
+                    _logger_exchanges(enum_exchanged_this_sol)
                 results['enum_exchanged'][count] = tmp['enum_exchanged']
                 results['enum_bacteria'][count] = tmp['enum_bacteria']
                 results['enum_targetsproducers'][count] = \
@@ -353,9 +353,13 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
                 print_target = False
 
 # subset minimal solutions
-    elif optim == 'subset':        
+    elif optim == 'subset':
         logger.info('\nFinding subset minimal communities for target ' +
                     'production...')
+        logger_enum = False
+        if enumeration:
+            logger_enum = True
+
         if option == 'soup':
             grounded_instance = \
                 query.get_grounded_communities_from_file(instances, encodings)
@@ -379,8 +383,9 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
                 print_target = False
 
             if enumeration:
-                logger.info('\n*** ENUMERATION OF SUBSET MINIMAL SOLUTIONS' +
-                            ' ***')
+                if logger_enum:
+                    logger.info('\n*** ENUMERATION OF SUBSET MINIMAL ' +
+                                'SOLUTIONS ***')
 
                 all_models = \
                     query.get_communities_from_g(grounded_instance,
@@ -393,11 +398,12 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
                 results['enum_targetsproducers'] = {}
                 for model in all_models:
                     tmp = _dict_result_from_model(model, 'enum', print_target)
-                    logger.info('\nSolution ' + str(count))
-                    logger.info("\t" + str(len(tmp['enum_bacteria'])) +
-                                " bacterium(ia) in solution " + str(count))
-                    for elem in tmp['enum_bacteria']:
-                        logger.info("\t" + elem)
+                    if logger_enum:
+                        logger.info('\nSolution ' + str(count))
+                        logger.info("\t" + str(len(tmp['enum_bacteria'])) +
+                                    " bacterium(ia) in solution " + str(count))
+                        for elem in tmp['enum_bacteria']:
+                            logger.info("\t" + elem)
 
                     results['enum_bacteria'][count] = tmp['enum_bacteria']
                     results['enum_targetsproducers'][count] = \
@@ -410,6 +416,7 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
 
             if union:
                 logger.info('\n*** UNION OF SUBSET MINIMAL SOLUTIONS ***')
+
                 bacts = results['enum_bacteria'].values()
                 results['union_bacteria'] = list(set.union(*map(set, bacts)))
                 results['union_targetsproducers'] = {}
@@ -457,6 +464,13 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
                 logger.info("\n".join(results['inter_bacteria']))
 
         elif option == 'minexch':
+            if onesol:
+                n_sols = 1
+            if enumeration:
+                logger_enum = True
+            if union or intersection:
+                enumeration = True
+
             clingo_options = query._get_clingo_options_str('subset').split(' ')
             clingo_options.append('--warn=none')
             clingo_options.append(f'-n {n_sols}')
@@ -478,55 +492,97 @@ def run_mincom(option=None, bacteria_dir=None, lp_instance_file=None,
             for file in exch_asp_files:
                 ctrl_exch.load(file)
             ctrl_exch.ground([("base",[])])
-        
-            count = 1
-            results['enum_bacteria']  = {}
-            results['enum_exchanged'] = {}
-            results['enum_targetsproducers'] = {}
-            dict_exch = {}
 
-            logger.info('\n*** ENUMERATION OF SUBSET MINIMAL SOLUTIONS ***')
-            with ctrl_bact.solve(yield_=True) as h_bacts:
-                for model_bacts in h_bacts:
+            if onesol:
+                logger.info('\n*** ONE SUBSET MINIMAL SOLTUTION ***')
+                with ctrl_bact.solve(yield_=True) as h_bacts:
+                    for model_bacts in h_bacts:
 
-                    bacts_set = model_bacts.symbols(shown=True)                    
-                    # enforce bacts
-                    for bact in bacts_set:
-                        if bact.name == 'chosen_bacteria':
-                            ctrl_exch.assign_external(bact, True)
+                        bacts_set = model_bacts.symbols(shown=True)
+                        # enforce bacts
+                        for bact in bacts_set:
+                            if bact.name == 'chosen_bacteria':
+                                ctrl_exch.assign_external(bact, True)
 
-                    with ctrl_exch.solve(yield_=True) as h_exch:
-                        for model_exch in h_exch:
-                            exch_set = model_exch.symbols(shown=True)
-                            tmp = _dict_result_from_symbols(exch_set, 'enum',
-                                                            print_target)
+                        with ctrl_exch.solve(yield_=True) as h_exch:
+                            for model_exch in h_exch:
+                                exch_set = model_exch.symbols(shown=True)
+                                results_one = _dict_result_from_symbols(
+                                    exch_set, 'one_model', print_target
+                                    )
+                        logger.info('Minimal set of bacteria of size ' +
+                                    str(len(
+                                        results_one['one_model_bacteria'])))
+                        logger.info("\n".join(
+                            results_one['one_model_bacteria']))
+                        exchanged = results_one['one_model_exchanged']
+                        if len(exchanged) >= 1:
+                            logger.info('Minimal set of exchanges of size => ' +
+                                        str(sum(len(v) for
+                                                v in exchanged.values())))
+                            _logger_exchanges(exchanged)
+                        results.update(results_one)
+                        print_target = False
+                        for bact in bacts_set:
+                            if bact.name == 'chosen_bacteria':
+                                ctrl_exch.assign_external(bact, False)
 
-                    logger.info('\nSolution ' + str(count))
-                    logger.info("\t" + str(len(tmp['enum_bacteria'])) +
-                                " bacterium(ia) in solution "
-                                + str(count))
-                    for elem in tmp['enum_bacteria']:
-                        logger.info("\t" + elem)
+            if enumeration:
+                count = 1
+                results['enum_bacteria']  = {}
+                results['enum_exchanged'] = {}
+                results['enum_targetsproducers'] = {}
+                dict_exch = {}
 
-                    results['enum_bacteria'][count] = tmp['enum_bacteria']
-                    results['enum_targetsproducers'][count] = \
-                        tmp['enum_targetsproducers']
-                    results['newly_prod'] = tmp['newly_prod']
-                    results['still_unprod'] = tmp['still_unprod']
-                    results['producible'] = tmp['producible']
-                    enum_exchanged_this_sol = tmp['enum_exchanged']
-                    if len(enum_exchanged_this_sol) >= 1:
-                        logger.info("\t" + str(sum(len(v) for v in
-                                    enum_exchanged_this_sol.values())) +
-                                    " exchange(s) in solution " + str(count))
-                        tmp_list = _logger_exchanges(enum_exchanged_this_sol)
-                    results['enum_exchanged'][count] = tmp['enum_exchanged']
-                    dict_exch[count] = tmp_list
-                    count += 1
-                    print_target = False
-                    for bact in bacts_set:
-                        if bact.name == 'chosen_bacteria':
-                            ctrl_exch.assign_external(bact, False)
+                if logger_enum:
+                    logger.info('\n*** ENUMERATION OF SUBSET MINIMAL ' +
+                                'SOLUTIONS ***')
+                with ctrl_bact.solve(yield_=True) as h_bacts:
+                    for model_bacts in h_bacts:
+
+                        bacts_set = model_bacts.symbols(shown=True)
+                        # enforce bacts
+                        for bact in bacts_set:
+                            if bact.name == 'chosen_bacteria':
+                                ctrl_exch.assign_external(bact, True)
+
+                        with ctrl_exch.solve(yield_=True) as h_exch:
+                            for model_exch in h_exch:
+                                exch_set = model_exch.symbols(shown=True)
+                                tmp = _dict_result_from_symbols(exch_set,
+                                                                'enum',
+                                                                print_target)
+
+                        results['enum_bacteria'][count] = tmp['enum_bacteria']
+                        results['enum_targetsproducers'][count] = \
+                            tmp['enum_targetsproducers']
+                        results['newly_prod'] = tmp['newly_prod']
+                        results['still_unprod'] = tmp['still_unprod']
+                        results['producible'] = tmp['producible']
+                        enum_exchanged_this_sol = tmp['enum_exchanged']
+                        if logger_enum:
+                            logger.info('\nSolution ' + str(count))
+                            logger.info("\t" + str(len(tmp['enum_bacteria'])) +
+                                        " bacterium(ia) in solution "
+                                        + str(count))
+                            for elem in tmp['enum_bacteria']:
+                                logger.info("\t" + elem)
+
+                            if len(enum_exchanged_this_sol) >= 1:
+                                logger.info("\t" + str(sum(len(v) for v in
+                                        enum_exchanged_this_sol.values())) +
+                                        " exchange(s) in solution " +
+                                        str(count))
+                                _logger_exchanges(enum_exchanged_this_sol)
+                        tmp_list = _list_of_exchanges(enum_exchanged_this_sol)
+                        results['enum_exchanged'][count] = tmp['enum_exchanged']
+                        dict_exch[count] = tmp_list
+                        count += 1
+                        print_target = False
+                        for bact in bacts_set:
+                            if bact.name == 'chosen_bacteria':
+                                ctrl_exch.assign_external(bact, False)
+
             if union:
                 logger.info('\n*** UNION OF SUBSET MINIMAL SOLUTIONS ***')
                 bacts = results['enum_bacteria'].values()
@@ -728,14 +784,23 @@ def _logger_exchanges(dict_exchanged):
 
     Args:
         dict_exchanged (dict): Dict of exchanges
+    """
+    for fromto in dict_exchanged:
+        logger.info(f'\texchange(s) from {fromto[0]} to {fromto[1]} = ' + \
+                    f"{','.join(dict_exchanged[fromto])}")
+
+
+def _list_of_exchanges(dict_exchanged):
+    """Create list exchange strings.
+
+    Args:
+        dict_exchanged (dict): Dict of exchanges
 
     Returns
-        list_exch (list): list of the exchanges (needed for subset)
+        list_exch (list): list of the exchanges
     """
     list_exch = []
     for fromto in dict_exchanged:
-        crt_str = f'\texchange(s) from {fromto[0]} to {fromto[1]} = ' + \
-                    f"{','.join(dict_exchanged[fromto])}"
-        logger.info(crt_str)
-        list_exch.append(crt_str)
+        list_exch.append(f'\texchange(s) from {fromto[0]} to {fromto[1]} ' + \
+                         f"= {','.join(dict_exchanged[fromto])}")
     return list_exch
